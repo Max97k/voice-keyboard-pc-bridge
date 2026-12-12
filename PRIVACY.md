@@ -1,6 +1,6 @@
 # Privacy Policy / 隱私權政策 — AKeyboard
 
-*Last updated: 2026-11-23 / 最後更新日期：2026 年 11 月 23 日*
+*Last updated: 2026-12-12 / 最後更新日期：2026 年 12 月 12 日*
 
 [English](#english) • [繁體中文](#繁體中文)
 
@@ -10,15 +10,15 @@
 ## English Version
 
 ### 1. Overview
-**AKeyboard** is an open-source, voice-only Android Input Method Editor (IME) application designed with privacy as a foundational principle. AKeyboard operates strictly under a **Bring Your Own Key (BYOK)** architecture. **The developer does not operate, host, or maintain any intermediary backend servers, proxy servers, databases, or cloud storage.** All speech-to-text processing occurs via direct, encrypted client-to-cloud connections between your device and Google's Gemini Live API using your personal API key.
+**AKeyboard** is an open-source, voice-only Android floating overlay application (with optional Windows Bluetooth remote dictation) designed with privacy as a foundational principle. AKeyboard operates strictly under a **Bring Your Own Key (BYOK)** architecture. **The developer does not operate, host, or maintain any intermediary backend servers, proxy servers, databases, or cloud storage.** All speech-to-text processing occurs via direct, encrypted client-to-cloud connections between your device and Google's Gemini Live API using your personal API key.
 
 ---
 
 ### 2. Audio Capture & Data Transmission
-- **User-Initiated Push-to-Talk**: The microphone is accessed and audio is recorded **only** while you explicitly press and hold the microphone button on the keyboard surface. There is no background listening, hotword detection, or passive recording.
+- **User-Initiated Push-to-Talk**: The microphone is accessed and audio is recorded **only** while you explicitly press and hold the microphone button on the floating voice panel or PC remote screen. There is no background listening, hotword detection, or passive recording.
 - **Direct Encrypted Transmission**: Captured audio (16 kHz, 16-bit mono PCM) is streamed in real time over an encrypted WebSocket connection (`wss://generativelanguage.googleapis.com`) directly to Google LLC's Gemini API endpoints.
-- **Zero Local Audio Storage**: Audio frames are kept only in volatile memory during active streaming and are immediately discarded. AKeyboard never saves, caches, or writes audio recordings to local disk or device storage.
-- **No Keystroke or Sensitive Input Logging**: AKeyboard does not track, collect, or store keystrokes, clipboard history, or input content. In sensitive fields (such as password fields, PIN inputs, or fields with `IME_FLAG_NO_PERSONALIZED_LEARNING`), voice input and microphone access are automatically disabled.
+- **Zero Local Audio or Transcript Storage**: Audio frames and the last 3 transcribed utterances are kept only in volatile memory while the service or remote session is active and are immediately discarded upon clearing or stopping the service. AKeyboard never saves, caches, or writes audio recordings or transcripts to local disk or device storage.
+- **Clipboard Handling**: In floating overlay mode, AKeyboard writes finalized speech transcripts to the Android system clipboard only when dictation finishes or when you tap **Copy** on a recent item; it does not read clipboard contents in the background. In PC Bluetooth Remote mode, clipboard text is read only when you explicitly tap **Paste** to send it to your paired PC.
 
 ---
 
@@ -46,6 +46,9 @@ AKeyboard requests only the minimum set of permissions necessary to deliver its 
 | **Internet Access** | `android.permission.INTERNET` | Required to establish encrypted WebSocket (`wss://`) connections to Google Gemini Live API and fetch the user's available model list (`models.list`). |
 | **Network State** | `android.permission.ACCESS_NETWORK_STATE` | Used to inspect network connectivity status to present immediate offline/error indicators when internet access is unavailable. |
 | **Bluetooth Connect** | `android.permission.BLUETOOTH_CONNECT` | Required on Android 12 (API 31) and higher to discover paired Bluetooth devices and send text to your own Windows PC when Bluetooth Bridge mode is activated by the user. |
+| **Display Over Other Apps** | `android.permission.SYSTEM_ALERT_WINDOW` | Required to render the floating voice bubble and non-focusable dictation panel over other applications (such as Microsoft Teams and Outlook). |
+| **Foreground Service (Microphone)** | `android.permission.FOREGROUND_SERVICE` / `android.permission.FOREGROUND_SERVICE_MICROPHONE` | Required on Android 14+ to keep the user-activated floating voice overlay ready and capture microphone audio only while pressing and holding the mic button, accompanied by a persistent notification with a Stop action. |
+| **Notifications** | `android.permission.POST_NOTIFICATIONS` | Recommended on Android 13 (API 33) and higher to display the persistent floating voice service notification and one-tap Stop button. |
 
 ---
 
@@ -97,15 +100,15 @@ If you have questions, feedback, or concerns regarding this Privacy Policy or yo
 ## 繁體中文版
 
 ### 1. 概述
-**AKeyboard** 是一款以保護使用者隱私為核心設計原則的 Android 開源純語音輸入法（IME）。AKeyboard 嚴格遵循 **BYOK（Bring Your Own Key，自帶金鑰）** 架構。**本軟體開發者未架設、未營運，亦未維護任何中繼伺服器、代理伺服器、資料庫或雲端儲存空間。** 所有的語音轉文字過程，皆由您的行動裝置使用您個人的 API 金鑰，透過加密通道直接與 Google Gemini Live API 進行通訊。
+**AKeyboard** 是一款以保護使用者隱私為核心設計原則的 Android 開源懸浮語音轉文字應用程式（並附帶 Windows 藍牙語音遙控功能）。AKeyboard 嚴格遵循 **BYOK（Bring Your Own Key，自帶金鑰）** 架構。**本軟體開發者未架設、未營運，亦未維護任何中繼伺服器、代理伺服器、資料庫或雲端儲存空間。** 所有的語音轉文字過程，皆由您的行動裝置使用您個人的 API 金鑰，透過加密通道直接與 Google Gemini Live API 進行通訊。
 
 ---
 
 ### 2. 語音擷取與資料傳輸機制
-- **使用者主動觸發（按住說話）**：麥克風僅在使用者於鍵盤介面上主動按住麥克風按鈕時才會被啟動錄音。本應用程式絕無任何背景竊聽、喚醒詞常駐監聽或被動錄音行為。
+- **使用者主動觸發（按住說話）**：麥克風僅在使用者於懸浮語音面板或電腦遙控畫面上主動按住麥克風按鈕時才會啟動錄音。本應用程式絕無任何背景竊聽、喚醒詞常駐監聽或被動錄音行為。
 - **端對端加密直連傳輸**：錄製的音訊（16 kHz, 16-bit 單聲道 PCM）會即時透過 TLS 加密 WebSocket（`wss://generativelanguage.googleapis.com`）直接串流至 Google LLC 的 Gemini API 端點。
-- **本機絕不儲存錄音檔**：音訊影格在串流傳輸過程中僅暫存於揮發性記憶體（RAM），傳輸完畢後立即釋放。AKeyboard 絕不將錄音資料寫入或快取於裝置本機儲存空間或 SD 卡中。
-- **不記錄按鍵與敏感內容**：AKeyboard 絕不記錄、收集或儲存使用者的任何輸入文字、按鍵內容或剪貼簿紀錄。若輸入框屬於密碼欄位、PIN 碼或標記有 `IME_FLAG_NO_PERSONALIZED_LEARNING`（禁止個人化學習）的隱私輸入框，語音輸入與麥克風功能將被自動完全停用。
+- **本機絕不儲存錄音或轉錄文字**：音訊影格與最近 3 筆轉錄紀錄僅暫存於揮發性記憶體（RAM），清除或關閉服務後即立即釋放。AKeyboard 絕不將錄音檔或語音文字寫入本機磁碟或雲端儲存。
+- **剪貼簿存取邊界**：在懸浮語音模式下，AKeyboard 僅於定稿完成或使用者手動點擊「複製」時將轉錄文字寫入系統剪貼簿，絕不在背景讀取剪貼簿。於電腦藍牙遙控模式下，僅於使用者主動點擊「貼上」按鈕時讀取剪貼簿並傳送至已配對電腦。
 
 ---
 
@@ -133,6 +136,9 @@ AKeyboard 僅宣告並請求維持核心功能運作所不可或缺的權限：
 | **網際網路** | `android.permission.INTERNET` | 用於透過加密 WebSocket（`wss://`）連線至 Google Gemini Live API 端點，以及查詢該金鑰可用之模型清單（`models.list`）。 |
 | **網路連線狀態** | `android.permission.ACCESS_NETWORK_STATE` | 用於檢測目前行動裝置是否已連線至網路，以便在無網路或離線時即時提供友善狀態回饋。 |
 | **藍牙連線** | `android.permission.BLUETOOTH_CONNECT` | 適用於 Android 12（API 31）以上版本，僅在使用者啟用藍牙橋接功能時，用於搜尋已配對的藍牙裝置並將文字指令發送至您自己的 Windows 電腦。 |
+| **顯示於其他應用程式上層** | `android.permission.SYSTEM_ALERT_WINDOW` | 用於在其他應用程式（如 Microsoft Teams 與 Outlook）上方顯示懸浮語音圖示與不搶焦點的語音面板。 |
+| **麥克風前景服務** | `android.permission.FOREGROUND_SERVICE` / `android.permission.FOREGROUND_SERVICE_MICROPHONE` | 適用於 Android 14 以上版本，在您手動開啟懸浮語音開關後維持常駐待命，並僅於按住麥克風按鈕期間擷取語音，同時提供含「停止」按鈕的常駐通知。 |
+| **通知權限** | `android.permission.POST_NOTIFICATIONS` | 建議於 Android 13（API 33）以上授權，用於顯示懸浮語音服務的常駐通知與快速停止按鈕。 |
 
 ---
 

@@ -174,8 +174,34 @@ try {
     }
 
     Write-Host "Running Maestro tests ($flowTarget) on $serial..."
-    & $maestroBat --device $serial test --no-ansi $flowTarget
-    $maestroExit = $LASTEXITCODE
+    if ((Get-Item -LiteralPath $flowTarget) -is [System.IO.DirectoryInfo]) {
+        $yamlFiles = Get-ChildItem -LiteralPath $flowTarget -Filter "*.yaml" | Sort-Object Name
+        $standardFlows = @($yamlFiles | Where-Object { $_.Name -ne "06_floating_overlay.yaml" } | ForEach-Object { $_.FullName })
+        $overlayFlow = $yamlFiles | Where-Object { $_.Name -eq "06_floating_overlay.yaml" } | Select-Object -First 1
+
+        $maestroExit = 0
+        if ($standardFlows.Count -gt 0) {
+            & $maestroBat --device $serial test --no-ansi @standardFlows
+            if ($LASTEXITCODE -ne 0) { $maestroExit = $LASTEXITCODE }
+        }
+        if ($maestroExit -eq 0 -and $overlayFlow) {
+            & $adbExe -s $serial shell pm clear com.max97k.akeyboard | Out-Null
+            & $adbExe -s $serial shell pm grant com.max97k.akeyboard android.permission.RECORD_AUDIO 2>$null | Out-Null
+            & $adbExe -s $serial shell pm grant com.max97k.akeyboard android.permission.POST_NOTIFICATIONS 2>$null | Out-Null
+            & $adbExe -s $serial shell appops set com.max97k.akeyboard SYSTEM_ALERT_WINDOW allow 2>$null | Out-Null
+            & $maestroBat --device $serial test --no-ansi $overlayFlow.FullName
+            if ($LASTEXITCODE -ne 0) { $maestroExit = $LASTEXITCODE }
+        }
+    } else {
+        if ([System.IO.Path]::GetFileName($flowTarget) -eq "06_floating_overlay.yaml") {
+            & $adbExe -s $serial shell pm clear com.max97k.akeyboard | Out-Null
+            & $adbExe -s $serial shell pm grant com.max97k.akeyboard android.permission.RECORD_AUDIO 2>$null | Out-Null
+            & $adbExe -s $serial shell pm grant com.max97k.akeyboard android.permission.POST_NOTIFICATIONS 2>$null | Out-Null
+            & $adbExe -s $serial shell appops set com.max97k.akeyboard SYSTEM_ALERT_WINDOW allow 2>$null | Out-Null
+        }
+        & $maestroBat --device $serial test --no-ansi $flowTarget
+        $maestroExit = $LASTEXITCODE
+    }
 
     $head = ((& git -C $repoRoot rev-parse HEAD 2>$null) -join "`n").Trim()
     if ($LASTEXITCODE -ne 0) { $head = "" }

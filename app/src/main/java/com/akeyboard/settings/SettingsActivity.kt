@@ -3,6 +3,7 @@
 package com.akeyboard.settings
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -12,7 +13,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
-import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,7 +57,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -96,9 +95,11 @@ import com.akeyboard.data.SettingsRepository
 import com.akeyboard.data.UsageStore
 import com.akeyboard.data.loadBundledOpenSourceNotices
 import com.akeyboard.data.toSummary
+import com.akeyboard.floating.FloatingVoiceService
 import com.akeyboard.remote.RemoteDictationActivity
 import com.akeyboard.ui.AKeyboardTheme
 import com.akeyboard.util.DiagnosticLog
+import com.akeyboard.util.canDrawOverlays
 import com.akeyboard.util.hasPermission
 import com.akeyboard.util.openExternalUrl
 import com.google.android.play.core.appupdate.AppUpdateInfo
@@ -110,7 +111,6 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import java.text.NumberFormat
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -198,7 +198,6 @@ class SettingsActivity : ComponentActivity() {
                     SettingsContent(
                         state = state,
                         viewModel = viewModel,
-                        onRefreshImeStatus = ::refreshSystemImeStatus,
                         appUpdateState = updateState,
                         appVersionName = versionName,
                         appVersionCode = versionCode,
@@ -220,13 +219,6 @@ class SettingsActivity : ComponentActivity() {
     override fun onDestroy() {
         appUpdateManager.unregisterListener(installStateListener)
         super.onDestroy()
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            refreshSystemImeStatus()
-        }
     }
 
     private fun checkForAppUpdate(userInitiated: Boolean) {
@@ -292,17 +284,6 @@ class SettingsActivity : ComponentActivity() {
     } catch (_: PackageManager.NameNotFoundException) {
         "" to 0L
     }
-
-    private fun refreshSystemImeStatus() {
-        val imm = getSystemService(InputMethodManager::class.java)
-        val enabled = imm?.enabledInputMethodList?.any { it.packageName == packageName } ?: false
-        val defaultIme = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.DEFAULT_INPUT_METHOD
-        )
-        val selected = SettingsViewModel.parseDefaultImePackage(defaultIme) == packageName
-        viewModel.refreshImeStatus(isEnabled = enabled, isSelected = selected)
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -358,7 +339,6 @@ private fun DisclosureScreen(onAgree: () -> Unit) {
 private fun SettingsContent(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
-    onRefreshImeStatus: () -> Unit,
     appUpdateState: AppUpdateUiState,
     appVersionName: String,
     appVersionCode: Long,
@@ -374,6 +354,16 @@ private fun SettingsContent(
     var hasMicPerm by remember {
         mutableStateOf(context.hasPermission(Manifest.permission.RECORD_AUDIO))
     }
+    var hasOverlayPerm by remember {
+        mutableStateOf(context.canDrawOverlays())
+    }
+    var hasNotifPerm by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                context.hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+        )
+    }
+    val isFloatingRunning by FloatingVoiceService.isRunning.collectAsState()
     var showNoBrowserHint by rememberSaveable { mutableStateOf(false) }
     var showUsageNoBrowserHint by rememberSaveable { mutableStateOf(false) }
     var showReleaseNotesNoBrowserHint by rememberSaveable { mutableStateOf(false) }
@@ -384,7 +374,12 @@ private fun SettingsContent(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasMicPerm = context.hasPermission(Manifest.permission.RECORD_AUDIO)
-                onRefreshImeStatus()
+                hasOverlayPerm = context.canDrawOverlays()
+                hasNotifPerm = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    context.hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+                if (FloatingVoiceService.isRunning.value && (!hasMicPerm || !hasOverlayPerm)) {
+                    FloatingVoiceService.stop(context)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -395,6 +390,12 @@ private fun SettingsContent(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasMicPerm = granted
+    }
+
+    val notifPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotifPerm = granted
     }
 
     Scaffold(
@@ -429,6 +430,55 @@ private fun SettingsContent(
                     Text(stringResource(R.string.btn_open_pc_remote))
                 }
 
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_floating_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.floating_card_title),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.floating_card_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = isFloatingRunning,
+                            onCheckedChange = { enable ->
+                                if (!enable) {
+                                    FloatingVoiceService.stop(context)
+                                } else if (!hasMicPerm) {
+                                    permLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                } else if (!hasOverlayPerm) {
+                                    openOverlayPermissionSettings(context)
+                                } else {
+                                    FloatingVoiceService.start(context)
+                                }
+                            },
+                            modifier = Modifier.testTag("settings_floating_toggle_switch")
+                        )
+                    }
+                }
+
                 if (appUpdateState is AppUpdateUiState.Available ||
                     appUpdateState is AppUpdateUiState.Downloading ||
                     appUpdateState is AppUpdateUiState.Downloaded
@@ -442,20 +492,20 @@ private fun SettingsContent(
 
                 if (!isSetupComplete(
                         hasKey = state.hasStoredKey,
-                        imeEnabled = state.isImeEnabled,
+                        overlayGranted = hasOverlayPerm,
                         micGranted = hasMicPerm
                     )
                 ) {
                     SetupChecklistCard(
                         hasKey = state.hasStoredKey,
-                        imeEnabled = state.isImeEnabled,
+                        overlayGranted = hasOverlayPerm,
                         micGranted = hasMicPerm
                     )
                 }
 
                 HorizontalDivider()
 
-                // 1. Permissions & System IME
+                // 1. Permissions & Overlay Setup
                 Text(
                     text = stringResource(R.string.section_permissions),
                     style = MaterialTheme.typography.titleMedium
@@ -480,55 +530,65 @@ private fun SettingsContent(
                         Button(onClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) }) {
                             Text(stringResource(R.string.btn_grant_mic))
                         }
-                        OutlinedButton(onClick = {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                }
-                            )
-                        }) {
+                        OutlinedButton(onClick = { openAppDetailsSettings(context) }) {
                             Text(stringResource(R.string.btn_open_app_info))
                         }
                     }
                 }
                 Text(
                     text = stringResource(
-                        if (state.isImeEnabled) R.string.ime_status_enabled else R.string.ime_status_disabled
+                        if (hasOverlayPerm) R.string.perm_overlay_granted else R.string.perm_overlay_missing
                     ),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (state.isImeEnabled) {
+                    color = if (hasOverlayPerm) {
                         MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MaterialTheme.colorScheme.error
                     },
-                    modifier = Modifier.testTag("settings_ime_enabled_status")
+                    modifier = Modifier.testTag("settings_overlay_status")
                 )
-                Text(
-                    text = stringResource(
-                        if (state.isImeSelected) R.string.ime_status_selected else R.string.ime_status_not_selected
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (state.isImeSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.testTag("settings_ime_selected_status")
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(onClick = {
-                        context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-                    }) {
-                        Text(stringResource(R.string.btn_enable_ime))
+                if (!hasOverlayPerm) {
+                    OutlinedButton(
+                        onClick = { openOverlayPermissionSettings(context) },
+                        modifier = Modifier.testTag("settings_grant_overlay_btn")
+                    ) {
+                        Text(stringResource(R.string.btn_grant_overlay))
                     }
-                    OutlinedButton(onClick = {
-                        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                        imm?.showInputMethodPicker()
-                    }) {
-                        Text(stringResource(R.string.btn_switch_ime))
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Text(
+                        text = stringResource(
+                            if (hasNotifPerm) {
+                                R.string.perm_notification_granted
+                            } else {
+                                R.string.perm_notification_missing
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (hasNotifPerm) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.testTag("settings_notification_status")
+                    )
+                    if (!hasNotifPerm) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                },
+                                modifier = Modifier.testTag("settings_grant_notification_btn")
+                            ) {
+                                Text(stringResource(R.string.btn_grant_notification))
+                            }
+                            OutlinedButton(onClick = { openNotificationSettings(context) }) {
+                                Text(stringResource(R.string.btn_open_app_info))
+                            }
+                        }
                     }
                 }
 
@@ -788,55 +848,7 @@ private fun SettingsContent(
 
                 HorizontalDivider()
 
-                // 5. Touchpad Sensitivity
-                Text(
-                    text = stringResource(R.string.section_touchpad),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = stringResource(R.string.step_x_label, state.settings.touchpadStepXDp),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Slider(
-                    value = state.settings.touchpadStepXDp.toFloat(),
-                    onValueChange = { viewModel.setStepXDp(it.roundToInt()) },
-                    valueRange = SettingsRepository.MIN_STEP_DP.toFloat()..SettingsRepository.MAX_STEP_DP.toFloat()
-                )
-                Text(
-                    text = stringResource(R.string.step_y_label, state.settings.touchpadStepYDp),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Slider(
-                    value = state.settings.touchpadStepYDp.toFloat(),
-                    onValueChange = { viewModel.setStepYDp(it.roundToInt()) },
-                    valueRange = SettingsRepository.MIN_STEP_DP.toFloat()..SettingsRepository.MAX_STEP_DP.toFloat()
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = stringResource(R.string.show_switch_ime_title),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Text(
-                            text = stringResource(R.string.show_switch_ime_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = state.settings.showSwitchImeKey,
-                        onCheckedChange = viewModel::setShowSwitchImeKey
-                    )
-                }
-
-                HorizontalDivider()
-
-                // 6. API Usage Statistics
+                // 5. API Usage Statistics
                 UsageStatsSection(
                     usageStore = state.usageStore,
                     showNoBrowserHint = showUsageNoBrowserHint,
@@ -1194,14 +1206,47 @@ internal fun buildReleaseNotesUrl(versionName: String): String {
 
 internal fun isSetupComplete(
     hasKey: Boolean,
-    imeEnabled: Boolean,
+    overlayGranted: Boolean,
     micGranted: Boolean
-): Boolean = hasKey && imeEnabled && micGranted
+): Boolean = hasKey && overlayGranted && micGranted
+
+private fun openAppDetailsSettings(context: Context) {
+    runCatching {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+            }
+        )
+    }
+}
+
+private fun openOverlayPermissionSettings(context: Context) {
+    val overlayIntent = Intent(
+        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.fromParts("package", context.packageName, null)
+    )
+    try {
+        context.startActivity(overlayIntent)
+    } catch (_: ActivityNotFoundException) {
+        openAppDetailsSettings(context)
+    }
+}
+
+private fun openNotificationSettings(context: Context) {
+    val notifIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    }
+    try {
+        context.startActivity(notifIntent)
+    } catch (_: ActivityNotFoundException) {
+        openAppDetailsSettings(context)
+    }
+}
 
 @Composable
 private fun SetupChecklistCard(
     hasKey: Boolean,
-    imeEnabled: Boolean,
+    overlayGranted: Boolean,
     micGranted: Boolean
 ) {
     Card(
@@ -1230,9 +1275,9 @@ private fun SetupChecklistCard(
             )
             SetupChecklistRow(
                 stepNumber = "2",
-                label = stringResource(R.string.setup_step_keyboard),
-                done = imeEnabled,
-                tag = "setup_step_keyboard"
+                label = stringResource(R.string.setup_step_overlay),
+                done = overlayGranted,
+                tag = "setup_step_overlay"
             )
             SetupChecklistRow(
                 stepNumber = "3",

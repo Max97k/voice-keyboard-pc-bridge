@@ -5,6 +5,9 @@ package com.akeyboard.data
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.PreferencesSerializer
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +77,36 @@ class SettingsRepositoryTest {
             val rawAfterClear = dataStore.data.first()
             assertFalse(rawAfterClear.contains(stringPreferencesKey("last_remote_device_address")))
             assertFalse(rawAfterClear.contains(stringPreferencesKey("last_remote_device_name")))
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `legacy ime and touchpad preference keys are ignored safely`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(
+            storage = OkioStorage(
+                fileSystem = FileSystem.SYSTEM,
+                serializer = PreferencesSerializer
+            ) {
+                File(tempFolder.root, "legacy_settings.preferences_pb").toOkioPath()
+            },
+            scope = scope
+        )
+        try {
+            dataStore.edit { prefs ->
+                prefs[booleanPreferencesKey("show_switch_ime_key")] = true
+                prefs[intPreferencesKey("touchpad_step_x_dp")] = 12
+                prefs[intPreferencesKey("touchpad_step_y_dp")] = 20
+                prefs[stringPreferencesKey("selected_model_id")] = "gemini-live-2.5-flash"
+                prefs[booleanPreferencesKey("disclosure_accepted")] = true
+            }
+            val repo = SettingsRepository(dataStore)
+            val loaded = repo.settings.first()
+            assertEquals("gemini-live-2.5-flash", loaded.selectedModelId)
+            assertTrue(loaded.disclosureAccepted)
+            assertEquals(SettingsRepository.DEFAULT_LANGUAGE_CODES, loaded.languageCodes)
         } finally {
             scope.cancel()
         }

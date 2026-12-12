@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AKeyboard</string>
-    <string name="ime_name">AKeyboard Voz</string>
-    <string name="ime_subtype_voice">Voz</string>
 
     <!-- Keyboard UI -->
     <string name="hold_to_speak">Segure para falar</string>
     <string name="listening">Ouvindo…</string>
     <string name="finalizing">Finalizando…</string>
-    <string name="touchpad_hint">Deslize aqui para mover o cursor</string>
     <string name="cd_mic_button">Segure para gravar entrada de voz</string>
-    <string name="cd_backspace">Backspace</string>
-    <string name="cd_enter">Enter ou enviar</string>
-    <string name="cd_switch_ime">Trocar teclado</string>
     <string name="open_settings">Abrir configurações</string>
     <string name="btn_paste">Colar</string>
 
@@ -22,7 +16,6 @@
     <string name="err_no_permission">Permissão de microfone necessária. Conceda em Configurações.</string>
     <string name="err_no_network">Sem conexão de rede.</string>
     <string name="err_quota">Cota da API excedida. Tente novamente mais tarde.</string>
-    <string name="err_password_field">A entrada de voz é desativada em campos de senha.</string>
     <string name="err_mic_busy">Microfone indisponível ou em uso por outro app.</string>
     <string name="err_max_duration">Limite de gravação de 60s atingido.</string>
     <string name="err_region_not_supported">A Google AI Studio API não está disponível na sua região. Verifique sua localização ou VPN.</string>
@@ -30,26 +23,19 @@
 
     <!-- Settings & Disclosure -->
     <string name="disclosure_title">Aviso de Voz e Dados</string>
-    <string name="disclosure_body">O AKeyboard é um teclado somente por voz. O áudio é capturado apenas enquanto você segura o botão do microfone e transmitido diretamente para a Google Gemini API usando sua própria chave de API.\n\nO AKeyboard não salva áudio no dispositivo e não possui servidor próprio do desenvolvedor. O Google processa o áudio conforme os termos da sua conta do Google AI Studio.</string>
+    <string name="disclosure_body">O AKeyboard é um aplicativo flutuante de ditado por voz. O áudio é capturado somente enquanto você pressiona e segura o botão do microfone e enviado diretamente à API do Google Gemini usando sua própria chave de API.\n\nO AKeyboard não salva áudio nem transcrições em disco e não possui servidor backend do desenvolvedor. O Google processa o áudio conforme os termos da sua conta do Google AI Studio.</string>
     <string name="disclosure_setup_hint">Usar o AKeyboard requer sua própria chave de API do Google AI Studio (nível gratuito disponível em regiões elegíveis; veja os passos na próxima tela). O tratamento de dados depende do plano do Google AI Studio escolhido (gratuito ou pago) sob os termos da Gemini API do Google.</string>
     <string name="disclosure_agree">Concordar e continuar</string>
 
     <string name="settings_title">Configurações do AKeyboard</string>
     <string name="setup_checklist_title">Primeiros passos</string>
     <string name="setup_step_api_key">Obtenha e salve sua chave de API do Google AI Studio</string>
-    <string name="setup_step_keyboard">Ative o AKeyboard nas configurações do sistema</string>
     <string name="setup_step_mic">Permita o acesso ao microfone</string>
     <string name="section_permissions">1. Configuração do sistema</string>
     <string name="perm_mic_granted">Permissão de microfone: Concedida</string>
     <string name="perm_mic_missing">Permissão de microfone: Necessária</string>
     <string name="btn_grant_mic">Conceder permissão de microfone</string>
     <string name="btn_open_app_info">Abrir configurações do app</string>
-    <string name="btn_enable_ime">Ativar AKeyboard nas configurações do sistema</string>
-    <string name="btn_switch_ime">Trocar teclado agora</string>
-    <string name="ime_status_enabled">Teclado ativado no sistema: Sim</string>
-    <string name="ime_status_disabled">Teclado ativado no sistema: Não</string>
-    <string name="ime_status_selected">Teclado padrão atual: AKeyboard</string>
-    <string name="ime_status_not_selected">Teclado padrão atual: Outro</string>
 
     <string name="section_api_key">2. Chave de API do Google AI Studio</string>
     <string name="api_key_help">O Google AI Studio oferece um nível gratuito de chave de API em regiões elegíveis. Entre com uma conta Google, crie uma chave, copie-a, volte aqui e toque em Colar. Os limites variam por modelo e região; consulte o AI Studio.</string>
@@ -87,11 +73,6 @@
     <string name="smart_mode_desc">Remove automaticamente vícios de linguagem e repetições (compatível com modelos de transcrição).</string>
     <string name="model_non_transcribe_hint">O modelo Live selecionado não oferece suporte a códigos de idioma de transcrição ou remoção de vícios do Modo inteligente.</string>
 
-    <string name="section_touchpad">5. Sensibilidade do cursor no touchpad</string>
-    <string name="step_x_label">Passo horizontal: %1$d dp (menor = mais rápido)</string>
-    <string name="step_y_label">Passo vertical: %1$d dp (menor = mais rápido)</string>
-    <string name="show_switch_ime_title">Mostrar tecla de troca de teclado</string>
-    <string name="show_switch_ime_desc">Mantenha desativado em Pixel ou dispositivos que já mostram um ícone de globo na barra de navegação.</string>
 
     <string name="btn_open_pc_remote">Abrir controle remoto de voz Bluetooth para PC</string>
     <string name="remote_title">Controle remoto Bluetooth PC</string>
@@ -143,7 +124,7 @@
     <string name="remote_btn_pc_bridge_code">Abrir script Python no GitHub</string>
     <string name="remote_pc_bridge_no_browser">Nenhum navegador encontrado. Abra github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py manualmente.</string>
 
-    <string name="section_usage">6. Estatísticas de uso da API</string>
+    <string name="section_usage">5. Estatísticas de uso da API</string>
     <string name="usage_summary_today">Hoje</string>
     <string name="usage_summary_30d">Últimos 30 dias</string>
     <string name="usage_summary_all_time">Total</string>
@@ -168,7 +149,7 @@
     <string name="usage_reset_cancel">Cancelar</string>
     <string name="usage_disclaimer">Registra apenas o uso de tokens informado a este dispositivo pelo AKeyboard (exclui outros dispositivos ou web e pode diferir um pouco do faturamento).</string>
 
-    <string name="section_app_update">7. Atualizações do app</string>
+    <string name="section_app_update">6. Atualizações do app</string>
     <string name="app_version_label">Versão atual: %1$s (%2$d)</string>
     <string name="btn_check_update">Verificar atualizações</string>
     <string name="cd_release_notes">Ver notas da versão no GitHub</string>
@@ -185,7 +166,7 @@
     <string name="update_status_up_to_date">Você já está na versão mais recente.</string>
     <string name="update_status_unavailable">As atualizações da Play Store só estão disponíveis para instalações feitas pelo Google Play.</string>
 
-    <string name="section_about_legal">8. Sobre e avisos legais</string>
+    <string name="section_about_legal">7. Sobre e avisos legais</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
     <string name="about_affiliation_disclaimer">Projeto de código aberto independente. Não afiliado nem endossado pela Google LLC ou Microsoft Corporation.</string>
     <string name="btn_privacy_policy">Política de Privacidade</string>
@@ -195,4 +176,27 @@
     <string name="oss_licenses_empty">Nenhum metadado de licença incluído encontrado.</string>
     <string name="oss_licenses_close">Fechar</string>
     <string name="legal_no_browser">Nenhum navegador encontrado. Abra github.com/Max97k/voice-keyboard-pc-bridge manualmente.</string>
+
+    <string name="floating_card_title">Botão de voz flutuante</string>
+    <string name="floating_card_desc">Mostra um ícone flutuante sobre o Teams, Outlook e outros apps para ditar e copiar texto.</string>
+    <string name="floating_copied_status">Copiado para a área de transferência</string>
+    <string name="floating_recent_label">Copiados recentemente (últimos 3):</string>
+    <string name="floating_btn_copy">Copiar</string>
+    <string name="floating_btn_clear">Limpar</string>
+    <string name="cd_floating_bubble">Abrir painel de voz flutuante</string>
+    <string name="cd_floating_collapse">Recolher para o ícone flutuante</string>
+    <string name="cd_floating_pc_remote">Abrir controle remoto Bluetooth para PC</string>
+    <string name="err_clipboard_failed">Falha ao copiar. Toque em Copiar abaixo para tentar novamente.</string>
+    <string name="floating_open_activity_failed">Não foi possível abrir a tela. Abra o AKeyboard manualmente.</string>
+    <string name="setup_step_overlay">Permitir sobreposição a outros apps</string>
+    <string name="perm_overlay_granted">Sobrepor a outros apps: Permitido</string>
+    <string name="perm_overlay_missing">Sobrepor a outros apps: Obrigatório</string>
+    <string name="btn_grant_overlay">Permitir sobreposição</string>
+    <string name="perm_notification_granted">Notificações: Permitidas</string>
+    <string name="perm_notification_missing">Notificações: Recomendadas para o botão Parar</string>
+    <string name="btn_grant_notification">Permitir notificações</string>
+    <string name="floating_notif_channel_name">Painel de voz flutuante</string>
+    <string name="floating_notif_title">AKeyboard Voz Flutuante</string>
+    <string name="floating_notif_text">Microfone flutuante pronto. O áudio é capturado apenas ao segurar o botão.</string>
+    <string name="floating_notif_stop">Parar</string>
 </resources>

@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AKeyboard</string>
-    <string name="ime_name">AKeyboard 语音键盘</string>
-    <string name="ime_subtype_voice">语音</string>
 
     <string name="hold_to_speak">按住说话</string>
     <string name="listening">聆听中…</string>
     <string name="finalizing">完成识别中…</string>
-    <string name="touchpad_hint">在此滑动可移动游标</string>
     <string name="cd_mic_button">按住进行语音输入</string>
-    <string name="cd_backspace">退格删除</string>
-    <string name="cd_enter">换行或发送</string>
-    <string name="cd_switch_ime">切换输入法</string>
     <string name="open_settings">前往设置</string>
     <string name="btn_paste">粘贴</string>
 
@@ -20,33 +14,25 @@
     <string name="err_no_permission">需要麦克风权限，请在设置页授权。</string>
     <string name="err_no_network">无网络连接。</string>
     <string name="err_quota">API 配额不足，请稍后再试。</string>
-    <string name="err_password_field">密码框不支持语音输入。</string>
     <string name="err_mic_busy">麦克风不可用或正被其他应用占用。</string>
     <string name="err_max_duration">已达单次 60 秒录音上限。</string>
     <string name="err_region_not_supported">当前网络所在地区不支持 Google AI Studio API，请检查是否连接受限地区（如香港）的 VPN。</string>
     <string name="err_generic">连接发生错误，请重新按住麦克风。</string>
 
     <string name="disclosure_title">语音与数据披露声明</string>
-    <string name="disclosure_body">AKeyboard 是一款纯语音输入法。仅在您按住麦克风按钮期间采集音频，并使用您自己的 API Key 直接发送至 Google Gemini API。\n\n本应用不会将音频写入本地磁盘，也没有开发者后端服务器。Google 会按您的 Google AI Studio 账户条款处理音频。</string>
+    <string name="disclosure_body">AKeyboard 是一款悬浮窗语音转文字应用。仅在您按住麦克风按钮期间采集音频，并使用您自己的 API Key 直接发送至 Google Gemini API。\n\n本应用不会将音频或转录记录写入本地磁盘，也没有开发者后端服务器。Google 会按您的 Google AI Studio 账户条款处理音频。</string>
     <string name="disclosure_setup_hint">使用 AKeyboard 需要您自己的 Google AI Studio API Key（适用地区提供免费层，下一步会引导设置）。数据处理方式依您在 Google AI Studio 选用的方案（免费或计费）适用 Google 的 Gemini API 条款。</string>
     <string name="disclosure_agree">同意并继续</string>
 
     <string name="settings_title">AKeyboard 设置</string>
     <string name="setup_checklist_title">开始使用</string>
     <string name="setup_step_api_key">获取并保存 Google AI Studio API Key</string>
-    <string name="setup_step_keyboard">在系统设置启用 AKeyboard</string>
     <string name="setup_step_mic">允许麦克风权限</string>
     <string name="section_permissions">1. 系统设置</string>
     <string name="perm_mic_granted">麦克风权限：已授权</string>
     <string name="perm_mic_missing">麦克风权限：未授权</string>
     <string name="btn_grant_mic">授予麦克风权限</string>
     <string name="btn_open_app_info">打开应用设置</string>
-    <string name="btn_enable_ime">在系统设置中启用 AKeyboard</string>
-    <string name="btn_switch_ime">立即切换输入法</string>
-    <string name="ime_status_enabled">系统输入法状态：已启用</string>
-    <string name="ime_status_disabled">系统输入法状态：尚未启用</string>
-    <string name="ime_status_selected">当前默认输入法：已切换为 AKeyboard</string>
-    <string name="ime_status_not_selected">当前默认输入法：尚未切换</string>
 
     <string name="section_api_key">2. Google AI Studio API Key</string>
     <string name="api_key_help">Google AI Studio 在适用地区提供免费层 API Key。使用 Google 账号登录、创建并复制 Key，回到此处点按「从剪贴板粘贴」。额度因地区与模型而异，请到 AI Studio 查看当前的限制。</string>
@@ -84,11 +70,6 @@
     <string name="smart_mode_desc">开启后会自动过滤「呃、那个」与口语重复；关闭则逐字原样输出（仅 transcribe 模型支持）。</string>
     <string name="model_non_transcribe_hint">当前选择的是一般 Live 模型，不支持指定转录语言代码与智能去赘词模式。</string>
 
-    <string name="section_touchpad">5. 触控板游标灵敏度</string>
-    <string name="step_x_label">水平步长：%1$d dp（越小越灵敏）</string>
-    <string name="step_y_label">垂直步长：%1$d dp（越小越灵敏）</string>
-    <string name="show_switch_ime_title">在键盘内显示「切换输入法」按键</string>
-    <string name="show_switch_ime_desc">若系统导航栏右下角已有地球键（如 Pixel），建议保持关闭以避免重复。</string>
 
     <string name="btn_open_pc_remote">打开电脑蓝牙语音遥控输入</string>
     <string name="remote_title">电脑蓝牙语音遥控</string>
@@ -140,7 +121,7 @@
     <string name="remote_btn_pc_bridge_code">前往 GitHub 复制电脑端 Python 代码</string>
     <string name="remote_pc_bridge_no_browser">找不到浏览器，请手动打开 github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py。</string>
 
-    <string name="section_usage">6. API 用量统计</string>
+    <string name="section_usage">5. API 用量统计</string>
     <string name="usage_summary_today">今日</string>
     <string name="usage_summary_30d">近 30 天</string>
     <string name="usage_summary_all_time">累计</string>
@@ -165,7 +146,7 @@
     <string name="usage_reset_cancel">取消</string>
     <string name="usage_disclaimer">仅统计本机 AKeyboard 收到 API 回报的用量，不含其他设备或网页端，且与账单可能略有差异。</string>
 
-    <string name="section_app_update">7. 应用更新</string>
+    <string name="section_app_update">6. 应用更新</string>
     <string name="app_version_label">当前版本：%1$s（%2$d）</string>
     <string name="btn_check_update">检查更新</string>
     <string name="cd_release_notes">查看 GitHub 版本更新说明</string>
@@ -182,7 +163,7 @@
     <string name="update_status_up_to_date">当前已是最新版本。</string>
     <string name="update_status_unavailable">需通过 Google Play（含内部测试）安装才支持应用内更新。</string>
 
-    <string name="section_about_legal">8. 关于与法律声明</string>
+    <string name="section_about_legal">7. 关于与法律声明</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
     <string name="about_affiliation_disclaimer">独立开源项目，与 Google LLC 或 Microsoft Corporation 无任何从属或背书关系。</string>
     <string name="btn_privacy_policy">隐私政策</string>
@@ -192,4 +173,27 @@
     <string name="oss_licenses_empty">未找到打包的第三方开源许可信息。</string>
     <string name="oss_licenses_close">关闭</string>
     <string name="legal_no_browser">找不到浏览器，请手动前往 github.com/Max97k/voice-keyboard-pc-bridge。</string>
+
+    <string name="floating_card_title">悬浮语音气泡</string>
+    <string name="floating_card_desc">在 Teams、Outlook 等应用上方显示悬浮麦克风图标，语音识别后自动复制到剪贴板。</string>
+    <string name="floating_copied_status">已复制到剪贴板</string>
+    <string name="floating_recent_label">最近复制记录（最后 3 条）：</string>
+    <string name="floating_btn_copy">复制</string>
+    <string name="floating_btn_clear">清除</string>
+    <string name="cd_floating_bubble">打开悬浮语音面板</string>
+    <string name="cd_floating_collapse">收起为悬浮图标</string>
+    <string name="cd_floating_pc_remote">打开电脑蓝牙语音遥控输入</string>
+    <string name="err_clipboard_failed">复制到剪贴板失败，请点击下方「复制」重试。</string>
+    <string name="floating_open_activity_failed">无法从悬浮窗打开页面，请手动打开 AKeyboard。</string>
+    <string name="setup_step_overlay">允许显示在其他应用上层</string>
+    <string name="perm_overlay_granted">悬浮窗权限：已授权</string>
+    <string name="perm_overlay_missing">悬浮窗权限：尚未授权</string>
+    <string name="btn_grant_overlay">授予悬浮窗权限</string>
+    <string name="perm_notification_granted">通知权限：已授权</string>
+    <string name="perm_notification_missing">通知权限：建议授权以在通知栏显示停止按钮</string>
+    <string name="btn_grant_notification">授予通知权限</string>
+    <string name="floating_notif_channel_name">悬浮语音视窗</string>
+    <string name="floating_notif_title">AKeyboard 悬浮语音</string>
+    <string name="floating_notif_text">悬浮麦克风已就绪，仅在您按住说话期间采集音频。</string>
+    <string name="floating_notif_stop">停止</string>
 </resources>

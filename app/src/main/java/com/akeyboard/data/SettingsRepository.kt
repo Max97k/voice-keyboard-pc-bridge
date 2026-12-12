@@ -6,7 +6,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -15,9 +14,6 @@ data class UserSettings(
     val selectedModelId: String = SettingsRepository.DEFAULT_MODEL_ID,
     val languageCodes: List<String> = SettingsRepository.DEFAULT_LANGUAGE_CODES,
     val smartModeEnabled: Boolean = true,
-    val showSwitchImeKey: Boolean = false,
-    val touchpadStepXDp: Int = SettingsRepository.DEFAULT_STEP_X_DP,
-    val touchpadStepYDp: Int = SettingsRepository.DEFAULT_STEP_Y_DP,
     val disclosureAccepted: Boolean = false,
     val lastRemoteDeviceAddress: String? = null,
     val lastRemoteDeviceName: String? = null,
@@ -37,9 +33,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             selectedModelId = prefs[KEY_SELECTED_MODEL] ?: DEFAULT_MODEL_ID,
             languageCodes = langs,
             smartModeEnabled = prefs[KEY_SMART_MODE] ?: true,
-            showSwitchImeKey = prefs[KEY_SHOW_SWITCH_IME_KEY] ?: false,
-            touchpadStepXDp = (prefs[KEY_STEP_X_DP] ?: DEFAULT_STEP_X_DP).coerceIn(MIN_STEP_DP, MAX_STEP_DP),
-            touchpadStepYDp = (prefs[KEY_STEP_Y_DP] ?: DEFAULT_STEP_Y_DP).coerceIn(MIN_STEP_DP, MAX_STEP_DP),
             disclosureAccepted = prefs[KEY_DISCLOSURE_ACCEPTED] ?: false,
             lastRemoteDeviceAddress = prefs[KEY_LAST_REMOTE_ADDRESS],
             lastRemoteDeviceName = prefs[KEY_LAST_REMOTE_NAME],
@@ -57,18 +50,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSmartModeEnabled(enabled: Boolean) {
         dataStore.edit { it[KEY_SMART_MODE] = enabled }
-    }
-
-    suspend fun setShowSwitchImeKey(show: Boolean) {
-        dataStore.edit { it[KEY_SHOW_SWITCH_IME_KEY] = show }
-    }
-
-    suspend fun setTouchpadStepXDp(stepDp: Int) {
-        dataStore.edit { it[KEY_STEP_X_DP] = stepDp.coerceIn(MIN_STEP_DP, MAX_STEP_DP) }
-    }
-
-    suspend fun setTouchpadStepYDp(stepDp: Int) {
-        dataStore.edit { it[KEY_STEP_Y_DP] = stepDp.coerceIn(MIN_STEP_DP, MAX_STEP_DP) }
     }
 
     suspend fun setDisclosureAccepted(accepted: Boolean) {
@@ -97,17 +78,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     companion object {
         const val DEFAULT_MODEL_ID = "gemini-3.5-transcribe-live"
         val DEFAULT_LANGUAGE_CODES = listOf("zh-TW")
-        const val DEFAULT_STEP_X_DP = 16
-        const val DEFAULT_STEP_Y_DP = 28
-        const val MIN_STEP_DP = 8
-        const val MAX_STEP_DP = 48
 
         private val KEY_SELECTED_MODEL = stringPreferencesKey("selected_model_id")
         private val KEY_LANGUAGE_CODES = stringPreferencesKey("transcription_language_codes")
-        private val KEY_SMART_MODE = androidx.datastore.preferences.core.booleanPreferencesKey("smart_transcription_enabled")
-        private val KEY_SHOW_SWITCH_IME_KEY = booleanPreferencesKey("show_switch_ime_key")
-        private val KEY_STEP_X_DP = intPreferencesKey("touchpad_step_x_dp")
-        private val KEY_STEP_Y_DP = intPreferencesKey("touchpad_step_y_dp")
+        private val KEY_SMART_MODE = booleanPreferencesKey("smart_transcription_enabled")
         private val KEY_DISCLOSURE_ACCEPTED = booleanPreferencesKey("disclosure_accepted")
         private val KEY_LAST_REMOTE_ADDRESS = stringPreferencesKey("last_remote_device_address")
         private val KEY_LAST_REMOTE_NAME = stringPreferencesKey("last_remote_device_name")

@@ -22,16 +22,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,13 +40,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -85,18 +73,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,9 +92,11 @@ import com.akeyboard.bridge.BluetoothReadiness
 import com.akeyboard.bridge.BridgeDeliveryError
 import com.akeyboard.bridge.BridgeKey
 import com.akeyboard.bridge.ConnectionState
+import com.akeyboard.floating.FloatingVoiceService
 import com.akeyboard.live.VoiceSessionError
 import com.akeyboard.settings.SettingsActivity
 import com.akeyboard.ui.AKeyboardTheme
+import com.akeyboard.ui.HoldToSpeakMicButton
 import com.akeyboard.util.hasPermission
 import com.akeyboard.util.openExternalUrl
 import com.akeyboard.util.readClipboardText
@@ -136,6 +119,13 @@ class RemoteDictationActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        if (FloatingVoiceService.isRunning.value) {
+            FloatingVoiceService.stop(this)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,7 +136,6 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
     val activity = remember(context) { context.findActivity() }
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val haptic = LocalHapticFeedback.current
 
     val connectionState by viewModel.connectionState.collectAsState()
     val dictationState by viewModel.dictationState.collectAsState()
@@ -696,95 +685,17 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                         }
                     }
 
-                    val micCd = stringResource(R.string.remote_mic_hold)
-                    val micBg = when {
-                        isListening -> MaterialTheme.colorScheme.error
-                        isFinalizing -> MaterialTheme.colorScheme.secondaryContainer
-                        else -> MaterialTheme.colorScheme.primary
-                    }
-                    val micFg = when {
-                        isListening -> MaterialTheme.colorScheme.onError
-                        isFinalizing -> MaterialTheme.colorScheme.onSecondaryContainer
-                        else -> MaterialTheme.colorScheme.onPrimary
-                    }
-                    val pressScale by animateFloatAsState(
-                        targetValue = if (isListening) 1.08f else 1.0f,
-                        animationSpec = tween(durationMillis = 120),
-                        label = "remoteMicScale"
+                    HoldToSpeakMicButton(
+                        isRecording = isListening,
+                        isFinalizing = isFinalizing,
+                        contentDescriptionText = stringResource(R.string.remote_mic_hold),
+                        testTagName = "remote_mic_hold_btn",
+                        onMicPress = viewModel::onMicPressed,
+                        onMicRelease = viewModel::onMicReleased,
+                        buttonSize = 88.dp,
+                        iconSize = 36.dp,
+                        onHoldChanged = { held -> isMicHeld = held }
                     )
-
-                    Box(contentAlignment = Alignment.Center) {
-                        if (isListening) {
-                            val pulseTransition = rememberInfiniteTransition(label = "remoteMicPulse")
-                            val pulseScale by pulseTransition.animateFloat(
-                                initialValue = 1.0f,
-                                targetValue = 1.42f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(durationMillis = 900),
-                                    repeatMode = RepeatMode.Restart
-                                ),
-                                label = "remotePulseScale"
-                            )
-                            val pulseAlpha by pulseTransition.animateFloat(
-                                initialValue = 0.35f,
-                                targetValue = 0f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(durationMillis = 900),
-                                    repeatMode = RepeatMode.Restart
-                                ),
-                                label = "remotePulseAlpha"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(88.dp)
-                                    .scale(pulseScale)
-                                    .alpha(pulseAlpha)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.error)
-                            )
-                        }
-
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(88.dp)
-                                .scale(pressScale)
-                                .clip(CircleShape)
-                                .background(micBg)
-                                .testTag("remote_mic_hold_btn")
-                                .semantics { contentDescription = micCd }
-                                .pointerInput(isFinalizing) {
-                                    if (isFinalizing) return@pointerInput
-                                    awaitEachGesture {
-                                        awaitFirstDown(requireUnconsumed = false)
-                                        isMicHeld = true
-                                        try {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            viewModel.onMicPressed()
-                                            waitForUpOrCancellation()
-                                            viewModel.onMicReleased()
-                                        } finally {
-                                            isMicHeld = false
-                                        }
-                                    }
-                                }
-                        ) {
-                            if (isFinalizing) {
-                                CircularProgressIndicator(
-                                    color = micFg,
-                                    strokeWidth = 3.dp,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                            } else {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_mic),
-                                    contentDescription = null,
-                                    tint = micFg,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                            }
-                        }
-                    }
 
                     Box(
                         modifier = Modifier.weight(1f),

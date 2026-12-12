@@ -116,28 +116,27 @@ def main():
     p1 = os.path.join(OUT_DIR, "phone_01.png")
     capture(p1)
 
-    # 2. Screenshot 2: System Keyboard Settings showing AKeyboard Voice enabled
-    print("Step 2: System On-Screen Keyboard Settings")
-    adb(["shell", "ime", "enable", f"{APP_ID}/com.akeyboard.ime.AKeyboardImeService"])
-    adb(["shell", "ime", "set", f"{APP_ID}/com.akeyboard.ime.AKeyboardImeService"])
-    adb(["shell", "am", "start", "-a", "android.settings.INPUT_METHOD_SETTINGS"])
+    # 2. Screenshot 2: Floating Voice Settings & Permissions
+    print("Step 2: Floating Voice Overlay Permissions & Toggle")
+    adb(["shell", "appops", "set", APP_ID, "SYSTEM_ALERT_WINDOW", "allow"], check=False)
+    adb(["shell", "pm", "grant", APP_ID, "android.permission.POST_NOTIFICATIONS"], check=False)
+    adb(["shell", "am", "start", "-n", f"{APP_ID}/com.akeyboard.settings.SettingsActivity"])
     time.sleep(3)
     p2 = os.path.join(OUT_DIR, "phone_02.png")
     capture(p2)
 
-    # 3. Screenshot 3: AKeyboard IME popup with Touchpad
-    print("Step 3: AKeyboard IME popup")
+    # 3. Screenshot 3: Floating Voice Bubble over System Settings
+    print("Step 3: Floating Voice Bubble")
+    tap_node(lambda n: "settings_floating_toggle_switch" in n.attrib.get("resource-id", ""), default_x=960, default_y=520)
+    time.sleep(2)
     adb(["shell", "am", "start", "-a", "android.settings.SETTINGS"])
-    time.sleep(3)
-    # Tap Search bar in Settings
-    tap_node(lambda n: "Search" in n.attrib.get("text", "") or "search" in n.attrib.get("resource-id", ""), default_x=540, default_y=178)
-    time.sleep(3)
+    time.sleep(2)
     p3 = os.path.join(OUT_DIR, "phone_03.png")
     capture(p3)
 
-    # 4. Screenshot 4: AKeyboard IME active text & cursor
-    print("Step 4: AKeyboard IME active text & cursor")
-    adb(["shell", "input", "text", "AKeyboard Voice Dictation"])
+    # 4. Screenshot 4: Expanded Floating Voice Panel
+    print("Step 4: Expanded Floating Voice Panel")
+    tap_node(lambda n: "floating_bubble_btn" in n.attrib.get("resource-id", ""), default_x=1000, default_y=900)
     time.sleep(2)
     p4 = os.path.join(OUT_DIR, "phone_04.png")
     capture(p4)

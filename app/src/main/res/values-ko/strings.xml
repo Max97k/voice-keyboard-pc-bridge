@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AKeyboard</string>
-    <string name="ime_name">AKeyboard 음성 키보드</string>
-    <string name="ime_subtype_voice">음성</string>
 
     <!-- Keyboard UI -->
     <string name="hold_to_speak">길게 눌러 말하기</string>
     <string name="listening">듣는 중…</string>
     <string name="finalizing">마무리 중…</string>
-    <string name="touchpad_hint">여기를 밀어 커서 이동</string>
     <string name="cd_mic_button">길게 눌러 음성 입력 녹음</string>
-    <string name="cd_backspace">백스페이스</string>
-    <string name="cd_enter">줄바꿈 또는 전송</string>
-    <string name="cd_switch_ime">키보드 전환</string>
     <string name="open_settings">설정 열기</string>
     <string name="btn_paste">붙여넣기</string>
 
@@ -22,7 +16,6 @@
     <string name="err_no_permission">마이크 권한이 필요합니다. 설정에서 허용해 주세요.</string>
     <string name="err_no_network">네트워크 연결이 없습니다.</string>
     <string name="err_quota">API 할당량을 초과했습니다. 나중에 다시 시도하세요.</string>
-    <string name="err_password_field">비밀번호 입력란에서는 음성 입력이 비활성화됩니다.</string>
     <string name="err_mic_busy">마이크를 사용할 수 없거나 다른 앱에서 사용 중입니다.</string>
     <string name="err_max_duration">최대 녹음 시간(60초)에 도달했습니다.</string>
     <string name="err_region_not_supported">현재 지역에서는 Google AI Studio API를 지원하지 않습니다. 위치 또는 VPN 설정을 확인하세요.</string>
@@ -30,26 +23,19 @@
 
     <!-- Settings & Disclosure -->
     <string name="disclosure_title">음성 및 데이터 공개 안내</string>
-    <string name="disclosure_body">AKeyboard는 음성 전용 키보드입니다. 마이크 버튼을 길게 누르고 있는 동안에만 오디오를 수집하며, 사용자의 API 키를 사용해 Google Gemini API로 직접 스트리밍합니다.\n\nAKeyboard는 오디오를 기기에 저장하지 않으며 개발자 백엔드 서버를 운영하지 않습니다. Google은 사용자의 Google AI Studio 계정 약관에 따라 오디오를 처리합니다.</string>
+    <string name="disclosure_body">AKeyboard는 플로팅 음성 받아쓰기 앱입니다. 마이크 버튼을 길게 누르고 있는 동안에만 오디오를 수집하며, 사용자의 API 키를 사용해 Google Gemini API로 직접 스트리밍합니다.\n\nAKeyboard는 오디오나 변환 텍스트를 디스크에 저장하지 않으며 개발자 백엔드 서버를 운영하지 않습니다. Google은 사용자의 Google AI Studio 계정 약관에 따라 오디오를 처리합니다.</string>
     <string name="disclosure_setup_hint">AKeyboard를 사용하려면 본인의 Google AI Studio API 키가 필요합니다(지원 지역에서는 무료 등급 제공, 다음 화면에서 설정 단계 안내). 데이터 처리는 Google의 Gemini API 약관에 따라 선택한 Google AI Studio 요금제(무료 또는 유료)를 따릅니다.</string>
     <string name="disclosure_agree">동의 및 계속</string>
 
     <string name="settings_title">AKeyboard 설정</string>
     <string name="setup_checklist_title">시작하기</string>
     <string name="setup_step_api_key">Google AI Studio API 키 발급 및 저장</string>
-    <string name="setup_step_keyboard">시스템 설정에서 AKeyboard 활성화</string>
     <string name="setup_step_mic">마이크 액세스 허용</string>
     <string name="section_permissions">1. 시스템 설정</string>
     <string name="perm_mic_granted">마이크 권한: 허용됨</string>
     <string name="perm_mic_missing">마이크 권한: 필요함</string>
     <string name="btn_grant_mic">마이크 권한 허용</string>
     <string name="btn_open_app_info">앱 설정 열기</string>
-    <string name="btn_enable_ime">시스템 설정에서 AKeyboard 활성화</string>
-    <string name="btn_switch_ime">지금 키보드 전환</string>
-    <string name="ime_status_enabled">시스템 설정에서 키보드 활성화됨: 예</string>
-    <string name="ime_status_disabled">시스템 설정에서 키보드 활성화됨: 아니요</string>
-    <string name="ime_status_selected">현재 기본 키보드: AKeyboard</string>
-    <string name="ime_status_not_selected">현재 기본 키보드: 기타</string>
 
     <string name="section_api_key">2. Google AI Studio API 키</string>
     <string name="api_key_help">Google AI Studio는 지원 지역에서 무료 API 키 등급을 제공합니다. Google 계정으로 로그인해 키를 생성하고 복사한 뒤, 여기로 돌아와 붙여넣기를 탭하세요. 한도는 모델과 지역에 따라 다르므로 AI Studio에서 확인하세요.</string>
@@ -87,11 +73,6 @@
     <string name="smart_mode_desc">추임새와 반복 표현을 자동으로 제거합니다(받아쓰기 모델 지원).</string>
     <string name="model_non_transcribe_hint">선택한 Live 모델은 받아쓰기 언어 코드 또는 스마트 모드의 추임새 제거를 지원하지 않습니다.</string>
 
-    <string name="section_touchpad">5. 터치패드 커서 감도</string>
-    <string name="step_x_label">가로 이동 단위: %1$d dp (작을수록 빠름)</string>
-    <string name="step_y_label">세로 이동 단위: %1$d dp (작을수록 빠름)</string>
-    <string name="show_switch_ime_title">키보드 전환 키 표시</string>
-    <string name="show_switch_ime_desc">Pixel 등 탐색 표시줄에 지구본 아이콘이 이미 표시되는 기기에서는 꺼 두세요.</string>
 
     <string name="btn_open_pc_remote">PC 블루투스 음성 리모컨 열기</string>
     <string name="remote_title">PC 블루투스 리모컨</string>
@@ -143,7 +124,7 @@
     <string name="remote_btn_pc_bridge_code">GitHub에서 Python 스크립트 열기</string>
     <string name="remote_pc_bridge_no_browser">브라우저를 찾을 수 없습니다. github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py 를 직접 열어주세요.</string>
 
-    <string name="section_usage">6. API 사용량 통계</string>
+    <string name="section_usage">5. API 사용량 통계</string>
     <string name="usage_summary_today">오늘</string>
     <string name="usage_summary_30d">최근 30일</string>
     <string name="usage_summary_all_time">전체 누적</string>
@@ -168,7 +149,7 @@
     <string name="usage_reset_cancel">취소</string>
     <string name="usage_disclaimer">이 기기의 AKeyboard로 보고된 API 사용량만 집계합니다(다른 기기나 웹 사용은 제외되며 실제 청구와 약간 다를 수 있습니다).</string>
 
-    <string name="section_app_update">7. 앱 업데이트</string>
+    <string name="section_app_update">6. 앱 업데이트</string>
     <string name="app_version_label">현재 버전: %1$s (%2$d)</string>
     <string name="btn_check_update">업데이트 확인</string>
     <string name="cd_release_notes">GitHub에서 릴리스 노트 보기</string>
@@ -185,7 +166,7 @@
     <string name="update_status_up_to_date">이미 최신 버전을 사용 중입니다.</string>
     <string name="update_status_unavailable">Play 스토어 업데이트는 Google Play에서 설치한 경우에만 사용할 수 있습니다.</string>
 
-    <string name="section_about_legal">8. 정보 및 법적 고지</string>
+    <string name="section_about_legal">7. 정보 및 법적 고지</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
     <string name="about_affiliation_disclaimer">독립적인 오픈소스 프로젝트입니다. Google LLC 또는 Microsoft Corporation과 제휴하거나 보증받지 않았습니다.</string>
     <string name="btn_privacy_policy">개인정보 처리방침</string>
@@ -195,4 +176,27 @@
     <string name="oss_licenses_empty">포함된 서드파티 라이선스 메타데이터가 없습니다.</string>
     <string name="oss_licenses_close">닫기</string>
     <string name="legal_no_browser">브라우저를 찾을 수 없습니다. github.com/Max97k/voice-keyboard-pc-bridge 를 직접 열어주세요.</string>
+
+    <string name="floating_card_title">플로팅 음성 아이콘</string>
+    <string name="floating_card_desc">Teams, Outlook 등 다른 앱 위에 마이크 아이콘을 표시해 받아쓰고 복사합니다.</string>
+    <string name="floating_copied_status">클립보드에 복사됨</string>
+    <string name="floating_recent_label">최근 복사 기록 (최근 3개):</string>
+    <string name="floating_btn_copy">복사</string>
+    <string name="floating_btn_clear">지우기</string>
+    <string name="cd_floating_bubble">플로팅 음성 패널 열기</string>
+    <string name="cd_floating_collapse">플로팅 아이콘으로 접기</string>
+    <string name="cd_floating_pc_remote">PC 블루투스 음성 리모컨 열기</string>
+    <string name="err_clipboard_failed">클립보드 복사에 실패했습니다. 아래 복사를 눌러 다시 시도하세요.</string>
+    <string name="floating_open_activity_failed">화면을 열 수 없습니다. AKeyboard를 직접 열어 주세요.</string>
+    <string name="setup_step_overlay">다른 앱 위에 표시 허용</string>
+    <string name="perm_overlay_granted">다른 앱 위에 표시 권한: 허용됨</string>
+    <string name="perm_overlay_missing">다른 앱 위에 표시 권한: 필요함</string>
+    <string name="btn_grant_overlay">다른 앱 위에 표시 허용</string>
+    <string name="perm_notification_granted">알림 권한: 허용됨</string>
+    <string name="perm_notification_missing">알림 권한: 중지 버튼 표시를 위해 권장</string>
+    <string name="btn_grant_notification">알림 허용</string>
+    <string name="floating_notif_channel_name">플로팅 음성 오버레이</string>
+    <string name="floating_notif_title">AKeyboard 플로팅 음성</string>
+    <string name="floating_notif_text">플로팅 마이크 대기 중. 버튼을 누르고 있는 동안에만 녹음됩니다.</string>
+    <string name="floating_notif_stop">중지</string>
 </resources>

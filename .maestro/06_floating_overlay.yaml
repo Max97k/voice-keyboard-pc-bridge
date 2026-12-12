@@ -1,0 +1,47 @@
+appId: com.max97k.akeyboard
+---
+- launchApp
+- assertVisible:
+    id: "disclosure_agree_btn"
+- tapOn:
+    id: "disclosure_agree_btn"
+- assertVisible:
+    id: "settings_floating_toggle_switch"
+- tapOn:
+    id: "settings_floating_toggle_switch"
+- assertVisible:
+    id: "floating_bubble_btn"
+- tapOn:
+    id: "floating_bubble_btn"
+- assertVisible:
+    id: "floating_panel_root"
+- assertVisible:
+    id: "floating_status_text"
+- assertVisible:
+    id: "floating_pc_remote_btn"
+- assertVisible:
+    id: "floating_settings_btn"
+- assertVisible:
+    id: "floating_collapse_btn"
+- assertVisible:
+    id: "floating_mic_btn"
+- tapOn:
+    id: "floating_collapse_btn"
+- assertVisible:
+    id: "floating_bubble_btn"
+- assertNotVisible:
+    id: "floating_panel_root"
+- swipe:
+    start: "90%, 38%"
+    end: "50%, 88%"
+    duration: 600
+- assertNotVisible:
+    id: "floating_bubble_btn"
+- tapOn:
+    id: "settings_floating_toggle_switch"
+- assertVisible:
+    id: "floating_bubble_btn"
+- tapOn:
+    id: "settings_floating_toggle_switch"
+- assertNotVisible:
+    id: "floating_bubble_btn"

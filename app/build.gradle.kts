@@ -17,8 +17,8 @@ android {
         applicationId = "com.max97k.akeyboard"
         minSdk = 31
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.6.3"
+        versionCode = 10
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -96,7 +96,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.savedstate.ktx)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.autofill)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

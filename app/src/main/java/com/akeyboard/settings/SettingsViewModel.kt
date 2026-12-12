@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.akeyboard.settings
 
-import android.content.ComponentName
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -41,9 +40,7 @@ data class SettingsUiState(
     val hasStoredKey: Boolean = false,
     val keyInput: String = "",
     val models: List<ModelInfo> = emptyList(),
-    val keyStatus: KeyValidationStatus = KeyValidationStatus.Idle,
-    val isImeEnabled: Boolean = false,
-    val isImeSelected: Boolean = false
+    val keyStatus: KeyValidationStatus = KeyValidationStatus.Idle
 )
 
 class SettingsViewModel(
@@ -73,12 +70,6 @@ class SettingsViewModel(
                 _uiState.update { it.copy(hasStoredKey = true) }
                 refreshModels(savedKey, persistKey = false)
             }
-        }
-    }
-
-    fun refreshImeStatus(isEnabled: Boolean, isSelected: Boolean) {
-        _uiState.update {
-            it.copy(isImeEnabled = isEnabled, isImeSelected = isSelected)
         }
     }
 
@@ -129,24 +120,6 @@ class SettingsViewModel(
     fun setSmartModeEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setSmartModeEnabled(enabled)
-        }
-    }
-
-    fun setShowSwitchImeKey(show: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setShowSwitchImeKey(show)
-        }
-    }
-
-    fun setStepXDp(stepDp: Int) {
-        viewModelScope.launch {
-            settingsRepository.setTouchpadStepXDp(stepDp)
-        }
-    }
-
-    fun setStepYDp(stepDp: Int) {
-        viewModelScope.launch {
-            settingsRepository.setTouchpadStepYDp(stepDp)
         }
     }
 
@@ -216,18 +189,6 @@ class SettingsViewModel(
                 modelRegistryClient = modelRegistryClient,
                 usageRepository = usageRepository
             ) as T
-        }
-    }
-
-    companion object {
-        fun parseDefaultImePackage(defaultIme: String?): String? {
-            val trimmed = defaultIme?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-            ComponentName.unflattenFromString(trimmed)?.packageName?.let { pkg ->
-                if (pkg.isNotBlank()) return pkg
-            }
-            val slash = trimmed.indexOf('/')
-            if (slash <= 0 || slash >= trimmed.lastIndex) return null
-            return trimmed.substring(0, slash).takeIf { it.isNotBlank() }
         }
     }
 }

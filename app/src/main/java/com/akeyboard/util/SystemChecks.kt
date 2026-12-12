@@ -3,18 +3,22 @@
 package com.akeyboard.util
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 
 fun Context.hasPermission(permission: String): Boolean {
     return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 }
+
+fun Context.canDrawOverlays(): Boolean = Settings.canDrawOverlays(this)
 
 fun Context.isNetworkAvailable(): Boolean {
     val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
@@ -43,5 +47,17 @@ fun Context.readClipboardText(): String? {
         clip.getItemAt(0)?.text?.toString()?.takeIf { it.isNotBlank() }
     } catch (_: Exception) {
         null
+    }
+}
+
+/** Writes plain text to the system clipboard and returns false if empty or Binder rejects it. */
+fun Context.copyTextToClipboard(label: String, text: String): Boolean {
+    if (text.isEmpty()) return false
+    return try {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+        cm.setPrimaryClip(ClipData.newPlainText(label, text))
+        true
+    } catch (_: RuntimeException) {
+        false
     }
 }

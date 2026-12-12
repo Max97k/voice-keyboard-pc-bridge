@@ -11,7 +11,7 @@ appId: com.max97k.akeyboard
 - assertVisible:
     id: "setup_step_api_key"
 - assertVisible:
-    id: "setup_step_keyboard"
+    id: "setup_step_overlay"
 - assertVisible:
     id: "setup_step_mic"
 - scrollUntilVisible:

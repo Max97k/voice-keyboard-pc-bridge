@@ -2,20 +2,20 @@
 
 <img src="play_store_assets/feature_graphic_1024x500.png" alt="AKeyboard 橫幅" width="760" />
 
-# 🎙️ AKeyboard — Android 與 Windows 電腦雙端 AI 語音鍵盤
+# 🎙️ AKeyboard — Android 懸浮語音視窗與 Windows 電腦藍牙語音遙控器
 
-**一款成熟、無開發者後端的 Android 純語音輸入法（IME）與 Windows 10/11 藍牙語音遙控器 —— 採用自帶金鑰（BYOK）架構，深度整合 Google AI Studio（Gemini Live API）。**
+**一款無開發者後端的 Android 非鍵盤懸浮語音轉文字 App 與 Windows 10/11 藍牙語音遙控器 —— 採用自帶金鑰（BYOK）架構，深度整合 Google AI Studio（Gemini Live API）。**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%2012--17%20(API%2031--37)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://android.com)
 [![Version](https://img.shields.io/badge/Version-v0.6.3-blue?style=flat-square)](https://github.com/Max97k/voice-keyboard-pc-bridge/releases/latest)
 [![Google AI Studio](https://img.shields.io/badge/Works%20with-Google%20AI%20Studio%20(BYOK)-4285F4?style=flat-square&logo=google&logoColor=white)](https://aistudio.google.com/)
 [![Windows Bridge](https://img.shields.io/badge/Windows%2010%2F11-藍牙電腦語音橋接-0078D6?style=flat-square&logo=windows&logoColor=white)](#-windows-1011-藍牙語音遙控輸入辦公首選)
 [![Languages](https://img.shields.io/badge/支援語系-10%20國介面語言-blueviolet?style=flat-square)](#-核心功能一覽)
-[![Tests](https://img.shields.io/badge/測試驗證-66%20單元測試%20%2B%205%20Maestro%20E2E-brightgreen?style=flat-square)](#-建置與測試)
+[![Tests](https://img.shields.io/badge/測試驗證-單元測試%20%2B%206%20Maestro%20E2E-brightgreen?style=flat-square)](#-建置與測試)
 [![Privacy Policy](https://img.shields.io/badge/Privacy%20Policy-線上網頁-blue?style=flat-square&logo=githubpages&logoColor=white)](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
 
-[English](README.md) • [繁體中文](README_zh.md) • [版本發行紀錄](https://github.com/Max97k/voice-keyboard-pc-bridge/releases) • [隱私權政策](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html) ([Markdown](PRIVACY.md)) • [設計文件](docs/designs/akeyboard_voice_ime.md)
+[English](README.md) • [繁體中文](README_zh.md) • [版本發行紀錄](https://github.com/Max97k/voice-keyboard-pc-bridge/releases) • [隱私權政策](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html) ([Markdown](PRIVACY.md)) • [設計文件](docs/designs/floating_voice_overlay.md)
 
 </div>
 
@@ -23,9 +23,9 @@
 
 ## 🎯 為什麼選擇 AKeyboard？
 
-市面上多數語音輸入法要嘛綁定高價訂閱、要嘛把你的語音傳進第三方開發者伺服器，而且通常只能在手機上使用。**AKeyboard** 直接用你自己的 API Key 直連 **Google AI Studio 的 Gemini Live API**，並同時提供「**手機輸入法**」與「**Windows 電腦無線語音遙控**」兩種工作流：
+市面上多數語音輸入法要嘛綁定高價訂閱、要嘛把語音傳進第三方開發者伺服器，或是在企業版 Teams / Outlook 被禁用第三方鍵盤。**AKeyboard** 直接用你自己的 API Key 直連 **Google AI Studio 的 Gemini Live API**，並提供「**手機懸浮語音視窗**」與「**Windows 電腦無線語音遙控**」兩種工作流：
 
-1. **在 Android 手機上 — 純語音鍵盤 ＋ 2D 游標觸控板**：按住說話即時串流預覽、放開立刻標點上屏；鍵盤其餘面積全部化為精密的 2D 游標觸控板。
+1. **在 Android 手機上 — 非鍵盤懸浮語音視窗**：不受 Teams、Outlook 禁用第三方鍵盤限制；點擊懸浮氣泡展開不搶焦點的語音面板，按住說話即時串流預覽、定稿後自動複製到剪貼簿並收合回氣泡方便貼上，記憶體內亦保留最近 3 筆紀錄可一鍵重複製。
 2. **在 Windows 10/11 電腦上 — 辦公專用的藍牙語音輸入器**：透過藍牙把手機變成電腦的無線 AI 麥克風，直接把繁體中文與中英混輸文字打進 Word、Outlook、Teams、Slack、Notion 或 IDE —— 電腦端採用零依賴的 CPython 3.10+ 腳本（`tools/akeyboard_bridge.py`），**免 `pip install`、免安裝 `.exe`、免系統管理員權限**。
 
 ---
@@ -90,9 +90,9 @@
 
 | 類別 | 細節說明 |
 | :--- | :--- |
-| 🎙️ **即時串流語音輸入法** | 以 `OkHttp` `wss://` 串流 16 kHz 16-bit 單聲道 PCM，支援開蓋預熱連線（45 秒閒置 TTL）、冷啟動 2 秒環形音訊緩衝、以及背景收尾（draining）確保零延遲上屏同時完整記帳。 |
-| 👆 **2D 觸控板游標控制** | 在非麥克風區域滑動即可發送 `DPAD` 方向鍵移動游標，支援震動回饋、水平／垂直步長靈敏度微調（`8–48 dp`）、多行上下保護與左右 `24 dp` 防側滑返回死區。 |
-| 🔐 **系統級整合與細節手感** | 支援 Android 11+ Inline Autofill 密碼管理器建議列、語意動作鍵（搜尋／送出／下一步／完成／換行）、長按退格連續刪除、剪貼簿貼上按鈕、Edge-to-Edge 自適應透明導覽列，以及 Google Play 應用程式內彈性更新。 |
+| 🎙️ **即時串流懸浮語音** | 以 `OkHttp` `wss://` 串流 16 kHz 16-bit 單聲道 PCM，支援面板展開預熱連線（45 秒閒置 TTL）、冷啟動 2 秒環形音訊緩衝、以及背景收尾（draining）。 |
+| 🫧 **非搶焦點懸浮視窗** | 可拖曳靠邊吸附之懸浮圖示（`FOREGROUND_SERVICE_MICROPHONE`），展開 `FLAG_NOT_FOCUSABLE` 底部面板不搶原輸入框焦點，定稿寫入剪貼簿後自動收合並保留最近 3 筆記憶體紀錄供一鍵複製。 |
+| 🔐 **隱私保護與原生細節** | 語音與轉錄不寫入磁碟、設定頁強制 `FLAG_SECURE`、Edge-to-Edge 全螢幕適配，以及 Google Play 應用程式內彈性更新。 |
 | 🌍 **10 國語言完整在地化** | 支援繁體中文、英文、簡體中文、日文、韓文、德文、西班牙文、法文、印尼文與巴西葡萄牙文，並支援 Android 系統「各應用程式語言（Per-App Language）」。 |
 
 ---
@@ -101,7 +101,7 @@
 
 * **零開發者後端**：音訊僅於按住錄音時經加密通道（`wss://`）直連 `generativelanguage.googleapis.com`，本機絕不寫入任何錄音檔。
 * **硬體級金鑰保護**：API Key 經 **Android Keystore（AES-256-GCM）** 加密存入 Jetpack DataStore，並關閉雲端備份與換機遷移（`allowBackup="false"`、`data_extraction_rules.xml`）。
-* **密碼與隱私欄位防護**：偵測到密碼欄或 `IME_FLAG_NO_PERSONALIZED_LEARNING` 時自動停用麥克風。
+* **剪貼簿寫入與揮發性紀錄**：懸浮端僅於轉錄定稿或點擊複製時寫入系統剪貼簿，不在背景讀取剪貼簿；最近 3 筆紀錄僅存於記憶體並於停服時清除。
 * **顯著揭露與防截圖**：首次使用前強制展示資料揭露聲明，設定頁啟用 `FLAG_SECURE` 防止金鑰外洩，診斷報告亦經脫敏處理（絕不含語音、輸入文字或 API Key）。
 
 ---
@@ -109,15 +109,16 @@
 ## 🏗️ 系統架構
 
 ```text
-Android InputConnection  <--->  AKeyboardImeService (Compose + Lifecycle + Inline Autofill)
-                                  ├── KeyboardScreen & TouchpadSurface (2D DPAD)
-                                  ├── VoiceDictationSession & AudioCaptureManager (16 kHz PCM)
-                                  └── GeminiLiveClient (OkHttp WSS BidiGenerateContent + Draining)
-                                        └── ApiKeyStore (Keystore AES-GCM), SettingsRepository, UsageRepository (JSON DataStore)
+Floating Overlay Window  <--->  FloatingVoiceService (LifecycleService + FGS Microphone)
+                                   ├── FloatingBubbleIcon & FloatingPanelScreen (FLAG_NOT_FOCUSABLE)
+                                   ├── FloatingVoiceController & RecentTranscriptHistory (最近 3 筆記憶體)
+                                   ├── VoiceDictationSession & AudioCaptureManager (16 kHz PCM)
+                                   └── GeminiLiveClient (OkHttp WSS BidiGenerateContent + Draining)
+                                         └── ApiKeyStore (Keystore AES-GCM), SettingsRepository, UsageRepository (JSON DataStore)
 
 RemoteDictationActivity  <--->  RemoteDictationViewModel
-                                  ├── VoiceDictationSession & GeminiLiveClient
-                                  └── BluetoothBridgeClient (RFCOMM SPP) ---> Windows PC (tools/akeyboard_bridge.py)
+                                   ├── VoiceDictationSession & GeminiLiveClient
+                                   └── BluetoothBridgeClient (RFCOMM SPP) ---> Windows PC (tools/akeyboard_bridge.py)
 ```
 
 ---
@@ -130,7 +131,7 @@ RemoteDictationActivity  <--->  RemoteDictationViewModel
 
 ### 常用指令
 ```bash
-# 執行 Android JVM 單元測試（66 項測試）
+# 執行 Android JVM 單元測試
 ./gradlew :app:testDebugUnitTest
 
 # 執行嚴格 Lint 檢查（warningsAsErrors = true）
@@ -139,7 +140,7 @@ RemoteDictationActivity  <--->  RemoteDictationViewModel
 # 執行 Windows Python 橋接腳本與發佈工具單元測試
 python -m unittest discover -s tools -p "test_*.py"
 
-# 執行無頭模擬器 + Maestro E2E 全流程驗證（5 支腳本）
+# 執行無頭模擬器 + Maestro E2E 全流程驗證（6 支腳本）
 powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/run_maestro_e2e.ps1
 ```
 

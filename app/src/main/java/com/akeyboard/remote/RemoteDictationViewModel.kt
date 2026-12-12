@@ -18,6 +18,8 @@ import com.akeyboard.bridge.BridgeDeliveryError
 import com.akeyboard.bridge.BridgeDeliveryException
 import com.akeyboard.bridge.BridgeKey
 import com.akeyboard.bridge.ConnectionState
+import com.akeyboard.data.MAX_RECENT_TRANSCRIPTS as SHARED_MAX_RECENT_TRANSCRIPTS
+import com.akeyboard.data.appendRecentTranscript as appendSharedRecentTranscript
 import com.akeyboard.live.GeminiLiveClient
 import com.akeyboard.live.VoiceDictationSession
 import com.akeyboard.live.VoiceSessionError
@@ -57,10 +59,7 @@ enum class RemoteConnectNotice {
     DEVICE_UNAVAILABLE
 }
 
-data class RecentTranscriptItem(
-    val id: Long,
-    val text: String
-)
+typealias RecentTranscriptItem = com.akeyboard.data.RecentTranscriptItem
 
 internal data class PendingConnect(
     val address: String,
@@ -615,7 +614,7 @@ class RemoteDictationViewModel(
         const val PENDING_CONNECT_TTL_MS = 15_000L
         const val BT_ENABLE_WAIT_TIMEOUT_MS = 5_000L
         const val MAX_RESEND_CHUNK_BYTES = 16_384
-        const val MAX_RECENT_TRANSCRIPTS = 3
+        const val MAX_RECENT_TRANSCRIPTS = SHARED_MAX_RECENT_TRANSCRIPTS
 
         fun shouldKeepScreenOn(
             isMicHeld: Boolean,
@@ -628,12 +627,7 @@ class RemoteDictationViewModel(
             nextId: Long,
             text: String,
             maxItems: Int = MAX_RECENT_TRANSCRIPTS
-        ): List<RecentTranscriptItem> {
-            val sanitized = VoiceDictationSession.sanitizeSingleLine(text).trim()
-            if (sanitized.isEmpty() || maxItems <= 0) return current
-            return (listOf(RecentTranscriptItem(id = nextId, text = sanitized)) + current)
-                .take(maxItems)
-        }
+        ): List<RecentTranscriptItem> = appendSharedRecentTranscript(current, nextId, text, maxItems)
 
         fun prepareClipboardTextForPc(text: String?): String {
             if (text.isNullOrBlank()) return ""

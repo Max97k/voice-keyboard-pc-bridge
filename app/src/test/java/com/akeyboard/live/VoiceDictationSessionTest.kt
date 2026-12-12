@@ -630,4 +630,102 @@ class VoiceDictationSessionTest {
             kotlinx.coroutines.delay(100)
         }
     }
+
+    @Test
+    fun `abort cancels pending warmUp and resets WARM phase back to IDLE`() = runBlocking {
+        val warmReached = CompletableDeferred<Unit>()
+        server.enqueue(
+            MockResponse.Builder()
+                .webSocketUpgrade(object : WebSocketListener() {
+                    override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
+                        serverSockets += webSocket
+                    }
+
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        if (text.contains("\"setup\"")) {
+                            webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
+                        }
+                    }
+                })
+                .build()
+        )
+
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(scope = scope) {
+            File(tempFolder.root, "warm_abort.preferences_pb")
+        }
+        val apiKeyStore = ApiKeyStore(dataStore)
+        val settingsRepo = SettingsRepository(dataStore)
+        val phases = CopyOnWriteArrayList<VoiceSessionPhase>()
+        val okHttpClient = OkHttpClient()
+        val liveClient = GeminiLiveClient(
+            okHttpClient = okHttpClient,
+            baseWsUrl = server.url("/ws").toString().replace("http://", "ws://"),
+            base64Encoder = { bytes -> Base64.getEncoder().encodeToString(bytes) }
+        )
+
+        val session = VoiceDictationSession(
+            scope = scope,
+            audioManager = AudioCaptureManager(),
+            liveClient = liveClient,
+            apiKeyStore = apiKeyStore,
+            settingsRepository = settingsRepo,
+            hasMicPermission = { true },
+            isNetworkAvailable = { true },
+            onPhaseChanged = { phase ->
+                phases += phase
+                if (phase == VoiceSessionPhase.WARM) {
+                    warmReached.complete(Unit)
+                }
+            },
+            onInterim = {},
+            onFinal = {},
+            onFinishComposing = {},
+            onError = {},
+            loadApiKey = { "test-key" }
+        )
+
+        try {
+            session.warmUp()
+            withTimeout(3_000) { warmReached.await() }
+            session.abort()
+            assertEquals(VoiceSessionPhase.IDLE, phases.last())
+
+            // In-flight suspended warmUp must not open a websocket if aborted before key returns.
+            val keyStarted = CompletableDeferred<Unit>()
+            val delayedKeyGate = CompletableDeferred<String?>()
+            val delayedSession = VoiceDictationSession(
+                scope = scope,
+                audioManager = AudioCaptureManager(),
+                liveClient = liveClient,
+                apiKeyStore = apiKeyStore,
+                settingsRepository = settingsRepo,
+                hasMicPermission = { true },
+                isNetworkAvailable = { true },
+                onPhaseChanged = {},
+                onInterim = {},
+                onFinal = {},
+                onFinishComposing = {},
+                onError = {},
+                loadApiKey = {
+                    keyStarted.complete(Unit)
+                    delayedKeyGate.await()
+                }
+            )
+            val requestCountBefore = server.requestCount
+            delayedSession.warmUp()
+            withTimeout(3_000) { keyStarted.await() }
+            delayedSession.abort()
+            delayedKeyGate.complete("test-key")
+            kotlinx.coroutines.delay(100)
+            assertEquals(requestCountBefore, server.requestCount)
+            delayedSession.close()
+        } finally {
+            session.close()
+            scope.cancel()
+            okHttpClient.dispatcher.executorService.shutdown()
+            okHttpClient.connectionPool.evictAll()
+            kotlinx.coroutines.delay(100)
+        }
+    }
 }

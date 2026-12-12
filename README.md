@@ -2,20 +2,20 @@
 
 <img src="play_store_assets/feature_graphic_1024x500.png" alt="AKeyboard Banner" width="760" />
 
-# 🎙️ AKeyboard — Voice Keyboard for Android & Windows PC
+# 🎙️ AKeyboard — Floating Voice Overlay for Android & Windows PC
 
-**A mature, zero-backend Android voice-only keyboard (IME) and Windows 10/11 Bluetooth voice remote — built to work seamlessly with Google AI Studio (Gemini Live API) using your own API key.**
+**A mature, zero-backend Android floating voice-dictation app (non-IME clipboard overlay) and Windows 10/11 Bluetooth voice remote — built to work with Google AI Studio (Gemini Live API) using your own API key.**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%2012--17%20(API%2031--37)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://android.com)
 [![Version](https://img.shields.io/badge/Version-v0.6.3-blue?style=flat-square)](https://github.com/Max97k/voice-keyboard-pc-bridge/releases/latest)
 [![Google AI Studio](https://img.shields.io/badge/Works%20with-Google%20AI%20Studio%20(BYOK)-4285F4?style=flat-square&logo=google&logoColor=white)](https://aistudio.google.com/)
 [![Windows Bridge](https://img.shields.io/badge/Windows%2010%2F11-Bluetooth%20PC%20Bridge-0078D6?style=flat-square&logo=windows&logoColor=white)](#-windows-1011-bluetooth-pc-dictation-built-for-office-work)
 [![Languages](https://img.shields.io/badge/UI%20Locales-10%20Languages-blueviolet?style=flat-square)](#-key-capabilities)
-[![Tests](https://img.shields.io/badge/Tests-66%20Unit%20%2B%205%20Maestro%20E2E-brightgreen?style=flat-square)](#-build--test)
+[![Tests](https://img.shields.io/badge/Tests-Unit%20%2B%206%20Maestro%20E2E-brightgreen?style=flat-square)](#-build--test)
 [![Privacy Policy](https://img.shields.io/badge/Privacy%20Policy-Online-blue?style=flat-square&logo=githubpages&logoColor=white)](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
 
-[English](README.md) • [繁體中文](README_zh.md) • [Releases](https://github.com/Max97k/voice-keyboard-pc-bridge/releases) • [Privacy Policy](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html) ([Markdown](PRIVACY.md)) • [Design Docs](docs/designs/akeyboard_voice_ime.md)
+[English](README.md) • [繁體中文](README_zh.md) • [Releases](https://github.com/Max97k/voice-keyboard-pc-bridge/releases) • [Privacy Policy](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html) ([Markdown](PRIVACY.md)) • [Design Docs](docs/designs/floating_voice_overlay.md)
 
 </div>
 
@@ -25,7 +25,7 @@
 
 Most voice keyboards either lock you into paid subscriptions, route your audio through third-party servers, or only work on your phone. **AKeyboard** connects directly from your Android device to **Google AI Studio's Gemini Live API** using your personal API key (BYOK), and doubles as a **wireless AI dictation microphone for your Windows 10/11 PC**:
 
-1. **On Android — Voice-Only System Keyboard + 2D Cursor Touchpad**: Hold to speak with real-time interim captions, instant punctuated commit on release, and slide anywhere else on the keyboard panel as a precision 2D touchpad.
+1. **On Android — Non-IME Floating Voice Overlay**: Works alongside corporate apps like Microsoft Teams and Outlook that block third-party keyboards. Tap the floating mic icon, hold to speak with live interim captions, auto-copy finalized text to the clipboard (auto-collapsing back to the bubble for immediate pasting), and keep the last 3 transcripts in memory for one-tap re-copy.
 2. **On Windows 10/11 — Direct PC Voice Typing for Office Productivity**: Dictate into Word, Outlook, Teams, Slack, Notion, browsers, or IDEs over Bluetooth RFCOMM—powered by a zero-dependency CPython 3.10+ bridge (`tools/akeyboard_bridge.py`) that requires **no `pip install`, no `.exe` installer, and no Windows admin rights**.
 
 ---
@@ -90,9 +90,9 @@ AKeyboard is an independent open-source app designed to work directly with your 
 
 | Category | Details |
 | :--- | :--- |
-| 🎙️ **Streaming Voice IME** | 16 kHz 16-bit mono PCM over `wss://` (`OkHttp`), socket pre-warming (45 s idle TTL), 2 s cold-start ring buffer, and background socket draining so text commits with zero delay. |
-| 👆 **2D Touchpad Cursor Control** | Slide anywhere outside the mic button to emit `DPAD` cursor steps with haptic feedback, configurable X/Y sensitivity (`8–48 dp`), multiline vertical guard, and `24 dp` edge dead zones for Android back gestures. |
-| 🔐 **Autofill & Native Polish** | Android 11+ Inline Autofill suggestion strip (`androidx.autofill`), contextual IME action keys (`Search`, `Send`, `Next`, `Done`, `Return`), hold-to-repeat Backspace, Paste button, edge-to-edge IME nav bar, and Google Play Flexible In-App Updates. |
+| 🎙️ **Streaming Floating Voice** | 16 kHz 16-bit mono PCM over `wss://` (`OkHttp`), panel-expand socket pre-warming (45 s idle TTL), 2 s cold-start ring buffer, and background socket draining. |
+| 🫧 **Non-Focusable Overlay & Auto-Copy** | Draggable edge-snapping bubble backed by `FOREGROUND_SERVICE_MICROPHONE`, `FLAG_NOT_FOCUSABLE` bottom panel that preserves target app focus, auto-copy + auto-collapse on finalize, and an in-memory last-3 re-copy list. |
+| 🔐 **Privacy & Native Polish** | Zero-disk audio/transcript persistence, `FLAG_SECURE` on settings, edge-to-edge UI, and Google Play Flexible In-App Updates. |
 | 🌍 **10-Language Localization** | Full UI translations + Android Per-App Language support across English, Traditional Chinese, Simplified Chinese, Japanese, Korean, German, Spanish, French, Indonesian, and Portuguese (Brazil). |
 
 ---
@@ -101,7 +101,7 @@ AKeyboard is an independent open-source app designed to work directly with your 
 
 * **Zero Developer Backend**: Audio streams strictly from your device to `generativelanguage.googleapis.com` over TLS (`wss://`) using your own API key. No audio is ever written to disk.
 * **Hardware-Backed Key Storage**: API keys are encrypted via **Android Keystore (AES-256-GCM)** in Jetpack DataStore, excluded from cloud backup and device transfer (`allowBackup="false"`, `data_extraction_rules.xml`).
-* **Password & Incognito Guard**: Automatically disables voice input in password fields and `IME_FLAG_NO_PERSONALIZED_LEARNING` contexts.
+* **Clipboard & Memory-Only History**: Writes finalized text to the clipboard without background clipboard reading; last-3 transcripts reside in memory only and clear when the service stops.
 * **Prominent Disclosure & `FLAG_SECURE`**: First-run data disclosure before setup, `FLAG_SECURE` on `SettingsActivity`, and sanitized on-device diagnostics (never logs audio, typed text, or API keys).
 
 ---
@@ -109,15 +109,16 @@ AKeyboard is an independent open-source app designed to work directly with your 
 ## 🏗️ Architecture
 
 ```text
-Android InputConnection  <--->  AKeyboardImeService (Compose + Lifecycle + Inline Autofill)
-                                  ├── KeyboardScreen & TouchpadSurface (2D DPAD)
-                                  ├── VoiceDictationSession & AudioCaptureManager (16 kHz PCM)
-                                  └── GeminiLiveClient (OkHttp WSS BidiGenerateContent + Draining)
-                                        └── ApiKeyStore (Keystore AES-GCM), SettingsRepository, UsageRepository (JSON DataStore)
+Floating Overlay Window  <--->  FloatingVoiceService (LifecycleService + FGS Microphone)
+                                   ├── FloatingBubbleIcon & FloatingPanelScreen (FLAG_NOT_FOCUSABLE)
+                                   ├── FloatingVoiceController & RecentTranscriptHistory (last 3 in memory)
+                                   ├── VoiceDictationSession & AudioCaptureManager (16 kHz PCM)
+                                   └── GeminiLiveClient (OkHttp WSS BidiGenerateContent + Draining)
+                                         └── ApiKeyStore (Keystore AES-GCM), SettingsRepository, UsageRepository (JSON DataStore)
 
 RemoteDictationActivity  <--->  RemoteDictationViewModel
-                                  ├── VoiceDictationSession & GeminiLiveClient
-                                  └── BluetoothBridgeClient (RFCOMM SPP) ---> Windows PC (tools/akeyboard_bridge.py)
+                                   ├── VoiceDictationSession & GeminiLiveClient
+                                   └── BluetoothBridgeClient (RFCOMM SPP) ---> Windows PC (tools/akeyboard_bridge.py)
 ```
 
 ---
@@ -130,7 +131,7 @@ RemoteDictationActivity  <--->  RemoteDictationViewModel
 
 ### Commands
 ```bash
-# Run Android JVM unit tests (66 tests)
+# Run Android JVM unit tests
 ./gradlew :app:testDebugUnitTest
 
 # Run strict Android Lint (warningsAsErrors = true)
@@ -139,7 +140,7 @@ RemoteDictationActivity  <--->  RemoteDictationViewModel
 # Run Windows Python bridge unit tests
 python -m unittest discover -s tools -p "test_*.py"
 
-# Run full headless emulator + Maestro E2E suite (5 flows)
+# Run full headless emulator + Maestro E2E suite (6 flows)
 powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/run_maestro_e2e.ps1
 ```
 

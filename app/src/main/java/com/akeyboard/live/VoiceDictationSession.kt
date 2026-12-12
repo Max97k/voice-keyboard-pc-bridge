@@ -49,6 +49,7 @@ class VoiceDictationSession(
     private val loadApiKey: suspend () -> String? = { apiKeyStore.load() }
 ) {
     private var phase = VoiceSessionPhase.IDLE
+    private var warmUpJob: Job? = null
     private var liveEventsJob: Job? = null
     private var maxDurationJob: Job? = null
     private var finalizeJob: Job? = null
@@ -65,7 +66,8 @@ class VoiceDictationSession(
     }
 
     fun warmUp() {
-        scope.launch {
+        warmUpJob?.cancel()
+        warmUpJob = scope.launch {
             val key = loadApiKey()
             val settings = settingsRepository.settings.first()
             if (!key.isNullOrBlank() && hasMicPermission() && isNetworkAvailable()) {
@@ -138,6 +140,8 @@ class VoiceDictationSession(
     }
 
     fun abort() {
+        warmUpJob?.cancel()
+        warmUpJob = null
         maxDurationJob?.cancel()
         finalizeJob?.cancel()
         audioManager.stop()
@@ -146,7 +150,7 @@ class VoiceDictationSession(
         }
         runningComposingText.clear()
         hasCommittedCurrentTurn = false
-        if (phase == VoiceSessionPhase.RECORDING || phase == VoiceSessionPhase.FINALIZING) {
+        if (phase != VoiceSessionPhase.IDLE) {
             setPhase(VoiceSessionPhase.IDLE)
         }
     }

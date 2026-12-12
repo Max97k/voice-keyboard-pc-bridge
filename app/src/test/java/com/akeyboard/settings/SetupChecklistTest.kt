@@ -11,15 +11,15 @@ class SetupChecklistTest {
 
     @Test
     fun `isSetupComplete returns false when any condition is missing`() {
-        assertFalse(isSetupComplete(hasKey = false, imeEnabled = false, micGranted = false))
-        assertFalse(isSetupComplete(hasKey = false, imeEnabled = true, micGranted = true))
-        assertFalse(isSetupComplete(hasKey = true, imeEnabled = false, micGranted = true))
-        assertFalse(isSetupComplete(hasKey = true, imeEnabled = true, micGranted = false))
+        assertFalse(isSetupComplete(hasKey = false, overlayGranted = false, micGranted = false))
+        assertFalse(isSetupComplete(hasKey = false, overlayGranted = true, micGranted = true))
+        assertFalse(isSetupComplete(hasKey = true, overlayGranted = false, micGranted = true))
+        assertFalse(isSetupComplete(hasKey = true, overlayGranted = true, micGranted = false))
     }
 
     @Test
     fun `isSetupComplete returns true only when all three conditions are met`() {
-        assertTrue(isSetupComplete(hasKey = true, imeEnabled = true, micGranted = true))
+        assertTrue(isSetupComplete(hasKey = true, overlayGranted = true, micGranted = true))
     }
 
     @Test

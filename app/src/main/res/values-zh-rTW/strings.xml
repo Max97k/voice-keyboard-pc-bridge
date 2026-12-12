@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AKeyboard</string>
-    <string name="ime_name">AKeyboard 語音鍵盤</string>
-    <string name="ime_subtype_voice">語音</string>
 
     <string name="hold_to_speak">按住說話</string>
     <string name="listening">聆聽中…</string>
     <string name="finalizing">完成辨識中…</string>
-    <string name="touchpad_hint">在此滑動可移動游標</string>
     <string name="cd_mic_button">按住進行語音輸入</string>
-    <string name="cd_backspace">退格刪除</string>
-    <string name="cd_enter">換行或送出</string>
-    <string name="cd_switch_ime">切換輸入法</string>
     <string name="open_settings">前往設定</string>
     <string name="btn_paste">貼上</string>
 
@@ -20,33 +14,25 @@
     <string name="err_no_permission">需要麥克風權限，請在設定頁授權。</string>
     <string name="err_no_network">無網路連線。</string>
     <string name="err_quota">API 配額已滿，請稍後再試。</string>
-    <string name="err_password_field">密碼欄位不支援語音輸入。</string>
     <string name="err_mic_busy">麥克風無法使用或正被其他應用程式佔用。</string>
     <string name="err_max_duration">已達單次 60 秒錄音上限。</string>
     <string name="err_region_not_supported">連線地區不支援 Google AI Studio API，請檢查網路或受限地區之 VPN（如香港）。</string>
     <string name="err_generic">連線發生錯誤，請重新按住麥克風。</string>
 
     <string name="disclosure_title">語音與資料揭露聲明</string>
-    <string name="disclosure_body">AKeyboard 是一款純語音輸入法。僅在您按住麥克風按鈕期間擷取音訊，並使用您自己的 API Key 直接傳送至 Google Gemini API。\n\n本應用不會將音訊寫入本機磁碟，也沒有開發者後端伺服器。Google 會依您的 Google AI Studio 帳戶條款處理音訊。</string>
+    <string name="disclosure_body">AKeyboard 是一款懸浮視窗語音轉文字應用程式。僅在您按住麥克風按鈕期間擷取音訊，並使用您自己的 API Key 直接傳送至 Google Gemini API。\n\n本應用不會將音訊或轉錄紀錄寫入本機磁碟，也沒有開發者後端伺服器。Google 會依您的 Google AI Studio 帳戶條款處理音訊。</string>
     <string name="disclosure_setup_hint">使用 AKeyboard 需要您自己的 Google AI Studio API Key（適用地區提供免費層，下一步會引導設定）。資料處理方式依您在 Google AI Studio 選用的方案（免費或計費）適用 Google 的 Gemini API 條款。</string>
     <string name="disclosure_agree">同意並繼續</string>
 
     <string name="settings_title">AKeyboard 設定</string>
     <string name="setup_checklist_title">開始使用</string>
     <string name="setup_step_api_key">取得並儲存 Google AI Studio API Key</string>
-    <string name="setup_step_keyboard">在系統設定啟用 AKeyboard</string>
     <string name="setup_step_mic">允許麥克風權限</string>
     <string name="section_permissions">1. 系統設定</string>
     <string name="perm_mic_granted">麥克風權限：已授權</string>
     <string name="perm_mic_missing">麥克風權限：尚未授權</string>
     <string name="btn_grant_mic">授予麥克風權限</string>
     <string name="btn_open_app_info">開啟應用程式設定</string>
-    <string name="btn_enable_ime">在系統設定中啟用 AKeyboard</string>
-    <string name="btn_switch_ime">立即切換輸入法</string>
-    <string name="ime_status_enabled">系統輸入法狀態：已啟用</string>
-    <string name="ime_status_disabled">系統輸入法狀態：尚未啟用</string>
-    <string name="ime_status_selected">目前預設輸入法：已切換為 AKeyboard</string>
-    <string name="ime_status_not_selected">目前預設輸入法：尚未切換</string>
 
     <string name="section_api_key">2. Google AI Studio API Key</string>
     <string name="api_key_help">Google AI Studio 在適用地區提供免費層 API Key。使用 Google 帳號登入、建立並複製 Key，回到此處按「從剪貼簿貼上」。額度依地區與模型而異，請至 AI Studio 查看目前的限制。</string>
@@ -84,11 +70,6 @@
     <string name="smart_mode_desc">開啟後會自動過濾「呃、那個」與口語重複；關閉則逐字原樣輸出（僅 transcribe 模型支援）。</string>
     <string name="model_non_transcribe_hint">目前選擇的是一般 Live 模型，不支援指定轉錄語言代碼與智慧去贅詞模式。</string>
 
-    <string name="section_touchpad">5. 觸控板游標靈敏度</string>
-    <string name="step_x_label">水平步長：%1$d dp（越小越靈敏）</string>
-    <string name="step_y_label">垂直步長：%1$d dp（越小越靈敏）</string>
-    <string name="show_switch_ime_title">在鍵盤內顯示「切換輸入法」按鍵</string>
-    <string name="show_switch_ime_desc">若系統導覽列右下角已有地球鍵（如 Pixel），建議保持關閉以避免重複。</string>
 
     <string name="btn_open_pc_remote">開啟電腦藍牙語音遙控輸入</string>
     <string name="remote_title">電腦藍牙語音遙控</string>
@@ -140,7 +121,7 @@
     <string name="remote_btn_pc_bridge_code">前往 GitHub 複製電腦端 Python 程式碼</string>
     <string name="remote_pc_bridge_no_browser">找不到瀏覽器，請手動開啟 github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py。</string>
 
-    <string name="section_usage">6. API 用量統計</string>
+    <string name="section_usage">5. API 用量統計</string>
     <string name="usage_summary_today">今日</string>
     <string name="usage_summary_30d">近 30 天</string>
     <string name="usage_summary_all_time">累計</string>
@@ -165,7 +146,7 @@
     <string name="usage_reset_cancel">取消</string>
     <string name="usage_disclaimer">僅統計本機 AKeyboard 收到 API 回報的用量，不含其他裝置或網頁端，且與帳單可能略有差異。</string>
 
-    <string name="section_app_update">7. 應用程式更新</string>
+    <string name="section_app_update">6. 應用程式更新</string>
     <string name="app_version_label">目前版本：%1$s（%2$d）</string>
     <string name="btn_check_update">檢查更新</string>
     <string name="cd_release_notes">查看 GitHub 版本更新說明</string>
@@ -182,7 +163,7 @@
     <string name="update_status_up_to_date">目前已是最新版本。</string>
     <string name="update_status_unavailable">需透過 Google Play（含內部測試）安裝才支援應用程式內更新。</string>
 
-    <string name="section_about_legal">8. 關於與法律聲明</string>
+    <string name="section_about_legal">7. 關於與法律聲明</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
     <string name="about_affiliation_disclaimer">獨立開源專案，與 Google LLC 或 Microsoft Corporation 無任何隸屬或背書關係。</string>
     <string name="btn_privacy_policy">隱私權政策</string>
@@ -192,4 +173,27 @@
     <string name="oss_licenses_empty">找不到隨附的第三方開源授權資料。</string>
     <string name="oss_licenses_close">關閉</string>
     <string name="legal_no_browser">找不到瀏覽器，請手動前往 github.com/Max97k/voice-keyboard-pc-bridge。</string>
+
+    <string name="floating_card_title">懸浮語音視窗</string>
+    <string name="floating_card_desc">在 Teams、Outlook 等應用程式上方顯示懸浮麥克風圖示，語音辨識後自動複製到剪貼簿。</string>
+    <string name="floating_copied_status">已複製到剪貼簿</string>
+    <string name="floating_recent_label">最近複製紀錄（最後 3 筆）：</string>
+    <string name="floating_btn_copy">複製</string>
+    <string name="floating_btn_clear">清除</string>
+    <string name="cd_floating_bubble">展開懸浮語音面板</string>
+    <string name="cd_floating_collapse">收合為懸浮圖示</string>
+    <string name="cd_floating_pc_remote">開啟電腦藍牙語音遙控輸入</string>
+    <string name="err_clipboard_failed">寫入剪貼簿失敗，請點擊下方「複製」重試。</string>
+    <string name="floating_open_activity_failed">無法從懸浮視窗開啟頁面，請手動開啟 AKeyboard。</string>
+    <string name="setup_step_overlay">允許顯示於其他應用程式上層</string>
+    <string name="perm_overlay_granted">懸浮視窗權限：已授權</string>
+    <string name="perm_overlay_missing">懸浮視窗權限：尚未授權</string>
+    <string name="btn_grant_overlay">授予懸浮視窗權限</string>
+    <string name="perm_notification_granted">通知權限：已授權</string>
+    <string name="perm_notification_missing">通知權限：建議授權以在通知列顯示停止按鈕</string>
+    <string name="btn_grant_notification">授予通知權限</string>
+    <string name="floating_notif_channel_name">懸浮語音視窗</string>
+    <string name="floating_notif_title">AKeyboard 懸浮語音</string>
+    <string name="floating_notif_text">懸浮麥克風待命中，僅於您按住說話期間擷取音訊。</string>
+    <string name="floating_notif_stop">停止</string>
 </resources>
