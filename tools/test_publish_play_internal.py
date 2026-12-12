@@ -1,6 +1,7 @@
 # Copyright 2026 Max97k
 # SPDX-License-Identifier: Apache-2.0
 
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -297,10 +298,109 @@ class PublishPlayInternalTests(unittest.TestCase):
             version_code=2,
             track="internal",
             notes="Updated notes",
+            asset_paths=[Path("akeyboard-v0.3.0-sbom.cdx.json"), Path("akeyboard-v0.3.0-SHA256SUMS.txt")],
             run_fn=run_edit,
             which_fn=lambda name: "gh" if name == "gh" else None,
         )
         self.assertEqual(edit_cmds[1][:4], ["gh", "release", "edit", "v0.3.0"])
+        self.assertEqual(edit_cmds[2][:4], ["gh", "release", "upload", "v0.3.0"])
+        self.assertIn("--clobber", edit_cmds[2])
+
+    def test_verify_python_spdx_headers(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        self.assertGreaterEqual(pub.verify_python_spdx_headers(repo_root), 7)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_root = Path(tmp)
+            (bad_root / "tools").mkdir()
+            (bad_root / "tools" / "missing.py").write_text("print('hi')\n", encoding="utf-8")
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_python_spdx_headers(bad_root)
+
+    def test_verify_aab_license_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            missing_asset_aab = tmp_dir / "no_asset.aab"
+            with zipfile.ZipFile(missing_asset_aab, "w") as zf:
+                zf.writestr("META-INF/AKEYBOAR.RSA", b"sig")
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_aab_license_asset(missing_asset_aab)
+
+            bad_json_aab = tmp_dir / "bad_json.aab"
+            with zipfile.ZipFile(bad_json_aab, "w") as zf:
+                zf.writestr(pub.LICENSEE_ASSET_ENTRY, "{}")
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_aab_license_asset(bad_json_aab)
+
+            valid_aab = tmp_dir / "valid.aab"
+            with zipfile.ZipFile(valid_aab, "w") as zf:
+                zf.writestr(pub.LICENSEE_ASSET_ENTRY, json.dumps([{"groupId": "com.squareup.okhttp3"}]))
+            self.assertEqual(pub.verify_aab_license_asset(valid_aab), 1)
+
+    def test_verify_sbom_and_stage_compliance_assets(self):
+        valid_sbom = {
+            "bomFormat": "CycloneDX",
+            "specVersion": "1.6",
+            "metadata": {
+                "component": {
+                    "group": "com.max97k",
+                    "name": "akeyboard",
+                    "version": "0.7.0",
+                    "licenses": [{"license": {"id": "Apache-2.0"}}],
+                }
+            },
+            "components": [{"name": "okhttp", "version": "5.3.0"}],
+            "dependencies": [{"ref": "root", "dependsOn": []}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            sbom_path = tmp_dir / "sbom.json"
+            licensee_path = tmp_dir / "artifacts.json"
+            sbom_path.write_text(json.dumps(valid_sbom), encoding="utf-8")
+            licensee_path.write_text(json.dumps([{"artifact": "okhttp"}]), encoding="utf-8")
+
+            info = pub.verify_sbom(sbom_path, expected_version="0.7.0")
+            self.assertEqual(info["specVersion"], "1.6")
+            self.assertEqual(info["version"], "0.7.0")
+            self.assertEqual(info["componentCount"], 1)
+
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_sbom(sbom_path, expected_version="0.8.0")
+
+            unspecified = json.loads(json.dumps(valid_sbom))
+            unspecified["metadata"]["component"]["version"] = "unspecified"
+            sbom_path.write_text(json.dumps(unspecified), encoding="utf-8")
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_sbom(sbom_path, expected_version="unspecified")
+
+            no_license = json.loads(json.dumps(valid_sbom))
+            no_license["metadata"]["component"]["licenses"] = []
+            sbom_path.write_text(json.dumps(no_license), encoding="utf-8")
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_sbom(sbom_path, expected_version="0.7.0")
+
+            # Restore valid SBOM and test compliance staging + SHA256SUMS.
+            sbom_path.write_text(json.dumps(valid_sbom), encoding="utf-8")
+            staged = pub.stage_release_compliance_assets(
+                staging_dir=tmp_dir / "stage",
+                version_name="0.7.0",
+                sbom_path=sbom_path,
+                licensee_path=licensee_path,
+            )
+            self.assertEqual(
+                [p.name for p in staged],
+                [
+                    "akeyboard-v0.7.0-sbom.cdx.json",
+                    "akeyboard-v0.7.0-licenses.json",
+                    "akeyboard-v0.7.0-SHA256SUMS.txt",
+                ],
+            )
+            sums_lines = staged[2].read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(sums_lines), 2)
+            for line in sums_lines:
+                digest, fname = line.split("  ", 1)
+                expected_digest = hashlib.sha256((tmp_dir / "stage" / fname).read_bytes()).hexdigest()
+                self.assertEqual(digest, expected_digest)
 
     def test_main_dry_run_and_rollback_on_build_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -344,6 +444,11 @@ class PublishPlayInternalTests(unittest.TestCase):
             self.assertIn("gradle tasks: [':app:bundleRelease']", skip_stdout.getvalue())
 
             # Simulate Gradle failure after bumping: build.gradle.kts must roll back cleanly.
+            (root / "tools").mkdir()
+            (root / "tools" / "check.py").write_text(
+                "# Copyright 2026 Max97k\n# SPDX-License-Identifier: Apache-2.0\n",
+                encoding="utf-8",
+            )
             (root / "gradlew.bat").write_text("@echo off\n", encoding="utf-8")
             (root / "gradlew").write_text("#!/bin/sh\n", encoding="utf-8")
             stderr = io.StringIO()

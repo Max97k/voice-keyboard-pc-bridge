@@ -133,8 +133,6 @@ spotless {
 
 licensee {
     allow("Apache-2.0")
-    allow("MIT")
-    allow("BSD-2-Clause")
     allow("BSD-3-Clause")
     allowUrl("https://developer.android.com/studio/terms.html") {
         because("Android SDK Terms of Service (Google Play Services transitive dependency)")
@@ -148,6 +146,23 @@ licensee {
 tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
     includeConfigs = listOf("releaseRuntimeClasspath")
     projectType = org.cyclonedx.model.Component.Type.APPLICATION
+    componentGroup = "com.max97k"
+    componentName = "akeyboard"
+    componentVersion = android.defaultConfig.versionName
+    componentDescription = "AKeyboard floating voice dictation overlay for Android and Windows PC Bluetooth remote"
+    organizationalEntity = org.cyclonedx.model.OrganizationalEntity().apply {
+        name = "Max97k"
+        urls = listOf("https://github.com/Max97k/voice-keyboard-pc-bridge")
+    }
+    licenseChoice = org.cyclonedx.model.LicenseChoice().apply {
+        addLicense(
+            org.cyclonedx.model.License().apply {
+                id = "Apache-2.0"
+                url = "https://www.apache.org/licenses/LICENSE-2.0"
+            }
+        )
+    }
+    includeLicenseText = false
     jsonOutput = layout.buildDirectory.file("reports/sbom.json")
     xmlOutput.unsetConvention()
 }

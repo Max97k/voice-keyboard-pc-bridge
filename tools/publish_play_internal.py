@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -28,6 +30,8 @@ PLAY_RELEASE_NOTES_MAX_CHARS = 500
 ANDROID_PUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 API_BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 UPLOAD_BASE = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
+LICENSEE_ASSET_ENTRY = "base/assets/app/cash/licensee/artifacts.json"
+EXPECTED_SPDX_HEADER = "# SPDX-License-Identifier: Apache-2.0"
 
 _APP_ID_RE = re.compile(r'applicationId\s*=\s*"([^"]+)"')
 _VERSION_CODE_RE = re.compile(r"(versionCode\s*=\s*)(\d+)")
@@ -96,6 +100,153 @@ def verify_signed_aab(aab_path: Path) -> int:
     if not any(_SIGNATURE_ENTRY_RE.match(name) for name in names):
         raise PlayPublishError(f"AAB is missing META-INF signature (.RSA/.DSA/.EC): {aab_path}")
     return size
+
+
+def verify_python_spdx_headers(repo_root: Path) -> int:
+    tools_dir = repo_root / "tools"
+    if not tools_dir.is_dir():
+        raise PlayPublishError(f"Tools directory not found: {tools_dir}")
+    py_files = sorted(tools_dir.glob("*.py"))
+    if not py_files:
+        raise PlayPublishError(f"No Python files found under {tools_dir}")
+    missing: list[str] = []
+    for path in py_files:
+        try:
+            head = path.read_text(encoding="utf-8").splitlines()[:3]
+        except OSError as exc:
+            raise PlayPublishError(f"Failed to read {path}: {exc}") from exc
+        has_copyright = any(line.startswith("# Copyright ") for line in head)
+        has_spdx = any(line.strip() == EXPECTED_SPDX_HEADER for line in head)
+        if not (has_copyright and has_spdx):
+            missing.append(path.name)
+    if missing:
+        raise PlayPublishError(f"Python script(s) missing Copyright/SPDX header: {', '.join(missing)}")
+    return len(py_files)
+
+
+def _parse_non_empty_json_list(raw_text: str, source_label: str) -> list[object]:
+    try:
+        parsed = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise PlayPublishError(f"Invalid JSON in {source_label}: {exc}") from exc
+    if not isinstance(parsed, list) or not parsed:
+        raise PlayPublishError(f"Expected non-empty JSON list in {source_label}")
+    return parsed
+
+
+def verify_aab_license_asset(aab_path: Path) -> int:
+    try:
+        with zipfile.ZipFile(aab_path, "r") as zf:
+            try:
+                raw = zf.read(LICENSEE_ASSET_ENTRY).decode("utf-8")
+            except KeyError as exc:
+                raise PlayPublishError(f"AAB is missing bundled license asset {LICENSEE_ASSET_ENTRY}: {aab_path}") from exc
+    except zipfile.BadZipFile as exc:
+        raise PlayPublishError(f"AAB is not a valid ZIP archive: {aab_path}") from exc
+    entries = _parse_non_empty_json_list(raw, f"{aab_path}!/{LICENSEE_ASSET_ENTRY}")
+    return len(entries)
+
+
+def verify_licensee_artifacts(artifacts_path: Path) -> int:
+    if not artifacts_path.is_file():
+        raise PlayPublishError(f"Licensee artifacts report not found: {artifacts_path}")
+    try:
+        raw = artifacts_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise PlayPublishError(f"Failed to read Licensee artifacts report {artifacts_path}: {exc}") from exc
+    entries = _parse_non_empty_json_list(raw, str(artifacts_path))
+    return len(entries)
+
+
+def _extract_spdx_ids(license_entries: object) -> set[str]:
+    if not isinstance(license_entries, list):
+        return set()
+    ids: set[str] = set()
+    for entry in license_entries:
+        if not isinstance(entry, dict):
+            continue
+        lic = entry.get("license")
+        if isinstance(lic, dict) and isinstance(lic.get("id"), str):
+            ids.add(lic["id"])
+        expr = entry.get("expression")
+        if isinstance(expr, str) and expr.strip():
+            ids.add(expr.strip())
+    return ids
+
+
+def verify_sbom(sbom_path: Path, expected_version: str) -> dict[str, object]:
+    if not sbom_path.is_file():
+        raise PlayPublishError(f"SBOM file not found: {sbom_path}")
+    try:
+        doc = json.loads(sbom_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PlayPublishError(f"Failed to parse SBOM {sbom_path}: {exc}") from exc
+    if not isinstance(doc, dict):
+        raise PlayPublishError(f"Invalid SBOM JSON object: {sbom_path}")
+    if doc.get("bomFormat") != "CycloneDX":
+        raise PlayPublishError(f"Unexpected bomFormat in {sbom_path}: {doc.get('bomFormat')!r}")
+    spec_version = doc.get("specVersion")
+    if not isinstance(spec_version, str) or not spec_version.strip():
+        raise PlayPublishError(f"Missing specVersion in {sbom_path}")
+
+    metadata = doc.get("metadata")
+    component = metadata.get("component") if isinstance(metadata, dict) else None
+    if not isinstance(metadata, dict) or not isinstance(component, dict):
+        raise PlayPublishError(f"SBOM missing metadata.component in {sbom_path}")
+
+    group = component.get("group")
+    name = component.get("name")
+    version = component.get("version")
+    if group != "com.max97k" or name != "akeyboard":
+        raise PlayPublishError(
+            f"Unexpected SBOM root component identity ({group!r}/{name!r}) in {sbom_path}"
+        )
+    if not isinstance(version, str) or not version.strip() or version == "unspecified":
+        raise PlayPublishError(f"SBOM root version is missing or unspecified ({version!r}) in {sbom_path}")
+    if version != expected_version:
+        raise PlayPublishError(
+            f"SBOM root version {version!r} does not match expected {expected_version!r}: {sbom_path}"
+        )
+
+    license_ids = _extract_spdx_ids(component.get("licenses")) | _extract_spdx_ids(metadata.get("licenses"))
+    if "Apache-2.0" not in license_ids:
+        raise PlayPublishError(f"SBOM root metadata missing Apache-2.0 license in {sbom_path}")
+
+    components = doc.get("components")
+    dependencies = doc.get("dependencies")
+    if not isinstance(components, list) or not components:
+        raise PlayPublishError(f"SBOM components list is empty in {sbom_path}")
+    if not isinstance(dependencies, list) or not dependencies:
+        raise PlayPublishError(f"SBOM dependencies graph is empty in {sbom_path}")
+
+    return {
+        "specVersion": spec_version,
+        "version": version,
+        "componentCount": len(components),
+    }
+
+
+def stage_release_compliance_assets(
+    staging_dir: Path,
+    version_name: str,
+    sbom_path: Path,
+    licensee_path: Path,
+) -> list[Path]:
+    tag = _normalize_tag(version_name)
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    sbom_dst = staging_dir / f"akeyboard-{tag}-sbom.cdx.json"
+    licenses_dst = staging_dir / f"akeyboard-{tag}-licenses.json"
+    sums_dst = staging_dir / f"akeyboard-{tag}-SHA256SUMS.txt"
+
+    shutil.copyfile(sbom_path, sbom_dst)
+    shutil.copyfile(licensee_path, licenses_dst)
+
+    lines: list[str] = []
+    for artifact in sorted((sbom_dst, licenses_dst), key=lambda p: p.name):
+        digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        lines.append(f"{digest}  {artifact.name}\n")
+    sums_dst.write_text("".join(lines), encoding="utf-8")
+    return [sbom_dst, licenses_dst, sums_dst]
 
 
 def _resolve_gcloud(which_fn=shutil.which) -> str:
@@ -345,6 +496,7 @@ def sync_github_release(
     track: str,
     notes: str,
     repo: str = DEFAULT_GITHUB_REPO,
+    asset_paths: list[Path] | None = None,
     run_fn=subprocess.run,
     which_fn=shutil.which,
 ) -> str:
@@ -370,6 +522,16 @@ def sync_github_release(
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         raise PlayPublishError(f"gh release {action} failed for {tag}: {detail}")
+    if asset_paths:
+        upload_proc = run_fn(
+            [gh_exe, "release", "upload", tag, *(str(p) for p in asset_paths), "--clobber", "--repo", repo],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if upload_proc.returncode != 0:
+            detail = (upload_proc.stderr or upload_proc.stdout or "").strip()
+            raise PlayPublishError(f"gh release upload failed for {tag}: {detail}")
     return url
 
 
@@ -440,6 +602,8 @@ def main(
     root = repo_root or Path(__file__).resolve().parent.parent
     gradle_path = root / "app" / "build.gradle.kts"
     keystore_props = root / "keystore.properties"
+    sbom_path = root / "app" / "build" / "reports" / "sbom.json"
+    licensee_path = root / "app" / "build" / "reports" / "licensee" / "androidRelease" / "artifacts.json"
     aab_path = (
         Path(args.aab)
         if args.aab
@@ -504,6 +668,8 @@ def main(
         print(f"[dry-run] sync github release: {bool(args.github_release)}", flush=True)
         print(f"[dry-run] gradle tasks: {gradle_tasks or 'skipped'}", flush=True)
         print(f"[dry-run] aab: {aab_path}", flush=True)
+        print(f"[dry-run] sbom: {sbom_path}", flush=True)
+        print(f"[dry-run] licensee report: {licensee_path}", flush=True)
         print(f"[dry-run] track: {args.track} (status={args.status})", flush=True)
         print(f"[dry-run] account: {args.account} -> {args.service_account}", flush=True)
         return 0
@@ -527,12 +693,26 @@ def main(
             gradle_path.write_text(updated_gradle, encoding="utf-8")
             gradle_modified = updated_gradle != original_gradle
 
+        if not args.skip_checks and not args.skip_build:
+            py_count = verify_python_spdx_headers(root)
+            print(f"[verify] Python SPDX headers OK ({py_count} scripts)", flush=True)
+
         if gradle_tasks:
             print(f"[build] Running {' '.join(gradle_tasks)}...", flush=True)
             _run_gradle(root, gradle_tasks, run_fn=run_fn)
 
         aab_size = verify_signed_aab(aab_path)
         print(f"[verify] Signed AAB OK ({aab_size} bytes): {aab_path}", flush=True)
+
+        if not args.skip_checks and not args.skip_build:
+            bundled_count = verify_aab_license_asset(aab_path)
+            licensee_count = verify_licensee_artifacts(licensee_path)
+            sbom_info = verify_sbom(sbom_path, expected_version=target_version_name)
+            print(
+                f"[verify] Compliance OK (AAB licenses={bundled_count}, Licensee={licensee_count}, "
+                f"SBOM={sbom_info['specVersion']} v{sbom_info['version']} components={sbom_info['componentCount']})",
+                flush=True,
+            )
 
         token = get_impersonated_access_token(
             account=args.account,
@@ -556,15 +736,32 @@ def main(
             flush=True,
         )
         if args.github_release:
-            gh_url = sync_github_release(
-                version_name=target_version_name,
-                version_code=int(result["versionCode"]),  # type: ignore[arg-type]
-                track=args.track,
-                notes=github_notes,
-                repo=args.github_repo,
-                run_fn=run_fn,
-                which_fn=which_fn,
-            )
+            has_compliance_files = sbom_path.is_file() and licensee_path.is_file()
+            if not args.skip_checks and not has_compliance_files:
+                raise PlayPublishError(
+                    f"Missing compliance reports for GitHub Release upload: sbom={sbom_path.exists()}, licensee={licensee_path.exists()}"
+                )
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                assets = (
+                    stage_release_compliance_assets(
+                        staging_dir=Path(tmp_dir),
+                        version_name=target_version_name,
+                        sbom_path=sbom_path,
+                        licensee_path=licensee_path,
+                    )
+                    if has_compliance_files
+                    else None
+                )
+                gh_url = sync_github_release(
+                    version_name=target_version_name,
+                    version_code=int(result["versionCode"]),  # type: ignore[arg-type]
+                    track=args.track,
+                    notes=github_notes,
+                    repo=args.github_repo,
+                    asset_paths=assets,
+                    run_fn=run_fn,
+                    which_fn=which_fn,
+                )
             print(f"[github-release] synced {gh_url}", flush=True)
         return 0
     except Exception as exc:
