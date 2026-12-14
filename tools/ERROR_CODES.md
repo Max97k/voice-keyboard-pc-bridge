@@ -46,6 +46,7 @@
 
 橋接程式與手機端溝通均採用 **JSON Lines**（每則訊息以 `\n` 結尾）。
 成功時回傳 `{"ok":true}\n`；失敗時回傳 `{"ok":false,"err":"<代碼>"}\n`。
+協定驗證順序固定為：`utf8`（行解碼）→ `bad_json` → `bad_payload` → `unknown_type` → `bad_value` / `bad_key` → `no_focus` → `uipi` / `send_failed`（無效指令不會觸發 `GetForegroundWindow()` 焦點查詢）。
 
 | `err` 代碼 | 嚴重度 | 說明與觸發情境 | 建議處理與排錯 |
 | :--- | :--- | :--- | :--- |

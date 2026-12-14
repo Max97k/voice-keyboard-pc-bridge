@@ -21,6 +21,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.akeyboard.AKeyboardApp
 import com.akeyboard.R
+import com.akeyboard.data.ModelUsageEntry
 import com.akeyboard.data.ModelUsageStats
 import com.akeyboard.data.OpenSourceNotice
 import com.akeyboard.data.SettingsRepository
@@ -101,6 +103,7 @@ import com.akeyboard.ui.AKeyboardTheme
 import com.akeyboard.util.DiagnosticLog
 import com.akeyboard.util.canDrawOverlays
 import com.akeyboard.util.hasPermission
+import com.akeyboard.util.openAppDetailsSettings
 import com.akeyboard.util.openExternalUrl
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
@@ -510,86 +513,44 @@ private fun SettingsContent(
                     text = stringResource(R.string.section_permissions),
                     style = MaterialTheme.typography.titleMedium
                 )
-                Text(
-                    text = stringResource(
-                        if (hasMicPerm) R.string.perm_mic_granted else R.string.perm_mic_missing
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (hasMicPerm) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    },
-                    modifier = Modifier.testTag("settings_mic_status")
+                PermissionStatusBlock(
+                    granted = hasMicPerm,
+                    grantedRes = R.string.perm_mic_granted,
+                    missingRes = R.string.perm_mic_missing,
+                    statusTag = "settings_mic_status",
+                    isMissingError = true,
+                    primaryBtnRes = R.string.btn_grant_mic,
+                    onPrimaryClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                    secondaryBtnRes = R.string.btn_open_app_info,
+                    onSecondaryClick = { context.openAppDetailsSettings() }
                 )
-                if (!hasMicPerm) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(onClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) }) {
-                            Text(stringResource(R.string.btn_grant_mic))
-                        }
-                        OutlinedButton(onClick = { openAppDetailsSettings(context) }) {
-                            Text(stringResource(R.string.btn_open_app_info))
-                        }
-                    }
-                }
-                Text(
-                    text = stringResource(
-                        if (hasOverlayPerm) R.string.perm_overlay_granted else R.string.perm_overlay_missing
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (hasOverlayPerm) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    },
-                    modifier = Modifier.testTag("settings_overlay_status")
+                PermissionStatusBlock(
+                    granted = hasOverlayPerm,
+                    grantedRes = R.string.perm_overlay_granted,
+                    missingRes = R.string.perm_overlay_missing,
+                    statusTag = "settings_overlay_status",
+                    isMissingError = true,
+                    primaryBtnRes = R.string.btn_grant_overlay,
+                    primaryBtnTag = "settings_grant_overlay_btn",
+                    primaryOutlined = true,
+                    onPrimaryClick = { openOverlayPermissionSettings(context) }
                 )
-                if (!hasOverlayPerm) {
-                    OutlinedButton(
-                        onClick = { openOverlayPermissionSettings(context) },
-                        modifier = Modifier.testTag("settings_grant_overlay_btn")
-                    ) {
-                        Text(stringResource(R.string.btn_grant_overlay))
-                    }
-                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    Text(
-                        text = stringResource(
-                            if (hasNotifPerm) {
-                                R.string.perm_notification_granted
-                            } else {
-                                R.string.perm_notification_missing
-                            }
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (hasNotifPerm) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                    PermissionStatusBlock(
+                        granted = hasNotifPerm,
+                        grantedRes = R.string.perm_notification_granted,
+                        missingRes = R.string.perm_notification_missing,
+                        statusTag = "settings_notification_status",
+                        isMissingError = false,
+                        primaryBtnRes = R.string.btn_grant_notification,
+                        primaryBtnTag = "settings_grant_notification_btn",
+                        primaryOutlined = true,
+                        onPrimaryClick = {
+                            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         },
-                        modifier = Modifier.testTag("settings_notification_status")
+                        secondaryBtnRes = R.string.btn_open_app_info,
+                        onSecondaryClick = { openNotificationSettings(context) }
                     )
-                    if (!hasNotifPerm) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                },
-                                modifier = Modifier.testTag("settings_grant_notification_btn")
-                            ) {
-                                Text(stringResource(R.string.btn_grant_notification))
-                            }
-                            OutlinedButton(onClick = { openNotificationSettings(context) }) {
-                                Text(stringResource(R.string.btn_open_app_info))
-                            }
-                        }
-                    }
                 }
 
                 HorizontalDivider()
@@ -638,12 +599,7 @@ private fun SettingsContent(
                     }
                 }
                 if (showNoBrowserHint) {
-                    Text(
-                        text = stringResource(R.string.api_key_no_browser),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("settings_no_browser_hint")
-                    )
+                    NoBrowserHintText(R.string.api_key_no_browser, "settings_no_browser_hint")
                 }
                 OutlinedTextField(
                     value = state.keyInput,
@@ -715,51 +671,24 @@ private fun SettingsContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    var expanded by remember { mutableStateOf(false) }
-                    val selectedDisplay = state.models
-                        .firstOrNull { it.id == state.settings.selectedModelId }
-                        ?.let { model ->
-                            val badge = stringResource(
-                                if (model.isTranscribeModel) R.string.model_badge_transcribe else R.string.model_badge_live
-                            )
-                            "$badge ${model.displayName} (${model.id})"
-                        }
-                        ?: state.settings.selectedModelId
-
-                    ExposedDropdownMenuBox(
-                        expanded = expanded,
-                        onExpandedChange = { expanded = !expanded }
-                    ) {
-                        OutlinedTextField(
-                            value = selectedDisplay,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text(stringResource(R.string.model_label)) },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                            modifier = Modifier
-                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                .fillMaxWidth()
+                    val modelLabels = state.models.map { model ->
+                        val badge = stringResource(
+                            if (model.isTranscribeModel) R.string.model_badge_transcribe else R.string.model_badge_live
                         )
-                        ExposedDropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            state.models.forEach { model ->
-                                val badge = stringResource(
-                                    if (model.isTranscribeModel) R.string.model_badge_transcribe else R.string.model_badge_live
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text("$badge ${model.displayName} (${model.id})")
-                                    },
-                                    onClick = {
-                                        viewModel.selectModel(model.id)
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
+                        "$badge ${model.displayName} (${model.id})"
                     }
+                    val selectedIdx = state.models.indexOfFirst { it.id == state.settings.selectedModelId }
+                    val selectedDisplay = if (selectedIdx >= 0) {
+                        modelLabels[selectedIdx]
+                    } else {
+                        state.settings.selectedModelId
+                    }
+                    SettingsDropdownField(
+                        labelRes = R.string.model_label,
+                        selectedLabel = selectedDisplay,
+                        items = modelLabels,
+                        onSelect = { idx -> viewModel.selectModel(state.models[idx].id) }
+                    )
                 }
 
                 HorizontalDivider()
@@ -778,41 +707,16 @@ private fun SettingsContent(
                     listOf("ja-JP") to stringResource(R.string.lang_ja_jp),
                     listOf("ko-KR") to stringResource(R.string.lang_ko_kr)
                 )
-                var langExpanded by remember { mutableStateOf(false) }
                 val currentLangLabel = languageOptions
                     .firstOrNull { it.first == state.settings.languageCodes }
                     ?.second
                     ?: state.settings.languageCodes.joinToString(", ").ifBlank { stringResource(R.string.lang_auto) }
-
-                ExposedDropdownMenuBox(
-                    expanded = langExpanded,
-                    onExpandedChange = { langExpanded = !langExpanded }
-                ) {
-                    OutlinedTextField(
-                        value = currentLangLabel,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.lang_label)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = langExpanded) },
-                        modifier = Modifier
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = langExpanded,
-                        onDismissRequest = { langExpanded = false }
-                    ) {
-                        languageOptions.forEach { (codes, label) ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    viewModel.selectLanguageCodes(codes)
-                                    langExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
+                SettingsDropdownField(
+                    labelRes = R.string.lang_label,
+                    selectedLabel = currentLangLabel,
+                    items = languageOptions.map { it.second },
+                    onSelect = { idx -> viewModel.selectLanguageCodes(languageOptions[idx].first) }
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -897,12 +801,7 @@ private fun SettingsContent(
                     }
                 }
                 if (showReleaseNotesNoBrowserHint) {
-                    Text(
-                        text = stringResource(R.string.release_notes_no_browser),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("settings_release_notes_no_browser_hint")
-                    )
+                    NoBrowserHintText(R.string.release_notes_no_browser, "settings_release_notes_no_browser_hint")
                 }
                 val updateStatusRes = when (appUpdateState) {
                     AppUpdateUiState.Checking -> R.string.update_status_checking
@@ -1030,12 +929,7 @@ private fun AboutLegalSection(
             }
         }
         if (showNoBrowserHint) {
-            Text(
-                text = stringResource(R.string.legal_no_browser),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("settings_legal_no_browser_hint")
-            )
+            NoBrowserHintText(R.string.legal_no_browser, "settings_legal_no_browser_hint")
         }
     }
 }
@@ -1210,16 +1104,6 @@ internal fun isSetupComplete(
     micGranted: Boolean
 ): Boolean = hasKey && overlayGranted && micGranted
 
-private fun openAppDetailsSettings(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-            }
-        )
-    }
-}
-
 private fun openOverlayPermissionSettings(context: Context) {
     val overlayIntent = Intent(
         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -1228,7 +1112,7 @@ private fun openOverlayPermissionSettings(context: Context) {
     try {
         context.startActivity(overlayIntent)
     } catch (_: ActivityNotFoundException) {
-        openAppDetailsSettings(context)
+        context.openAppDetailsSettings()
     }
 }
 
@@ -1239,7 +1123,108 @@ private fun openNotificationSettings(context: Context) {
     try {
         context.startActivity(notifIntent)
     } catch (_: ActivityNotFoundException) {
-        openAppDetailsSettings(context)
+        context.openAppDetailsSettings()
+    }
+}
+
+@Composable
+private fun NoBrowserHintText(
+    @StringRes textRes: Int,
+    tag: String
+) {
+    Text(
+        text = stringResource(textRes),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.testTag(tag)
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsDropdownField(
+    @StringRes labelRes: Int,
+    selectedLabel: String,
+    items: List<String>,
+    onSelect: (Int) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded }
+    ) {
+        OutlinedTextField(
+            value = selectedLabel,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(labelRes)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth()
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            items.forEachIndexed { idx, label ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        onSelect(idx)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionStatusBlock(
+    granted: Boolean,
+    @StringRes grantedRes: Int,
+    @StringRes missingRes: Int,
+    statusTag: String,
+    isMissingError: Boolean,
+    @StringRes primaryBtnRes: Int,
+    onPrimaryClick: () -> Unit,
+    primaryBtnTag: String? = null,
+    primaryOutlined: Boolean = false,
+    @StringRes secondaryBtnRes: Int? = null,
+    onSecondaryClick: (() -> Unit)? = null
+) {
+    Text(
+        text = stringResource(if (granted) grantedRes else missingRes),
+        style = MaterialTheme.typography.bodyMedium,
+        color = when {
+            granted -> MaterialTheme.colorScheme.primary
+            isMissingError -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier.testTag(statusTag)
+    )
+    if (!granted) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val btnModifier = if (primaryBtnTag != null) Modifier.testTag(primaryBtnTag) else Modifier
+            if (primaryOutlined) {
+                OutlinedButton(onClick = onPrimaryClick, modifier = btnModifier) {
+                    Text(stringResource(primaryBtnRes))
+                }
+            } else {
+                Button(onClick = onPrimaryClick, modifier = btnModifier) {
+                    Text(stringResource(primaryBtnRes))
+                }
+            }
+            if (secondaryBtnRes != null && onSecondaryClick != null) {
+                OutlinedButton(onClick = onSecondaryClick) {
+                    Text(stringResource(secondaryBtnRes))
+                }
+            }
+        }
     }
 }
 
@@ -1411,31 +1396,7 @@ private fun UsageStatsSection(
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             visibleDays.forEach { day ->
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = day.date,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        day.models.forEachIndexed { index, entry ->
-                            if (index > 0) {
-                                HorizontalDivider()
-                            }
-                            ModelUsageRow(modelId = entry.modelId, stats = entry.stats)
-                        }
-                    }
-                }
+                UsageEntriesCard(header = day.date, entries = day.models)
             }
             if (summary.dailyEntries.size > DEFAULT_VISIBLE_USAGE_DAYS) {
                 TextButton(
@@ -1453,24 +1414,7 @@ private fun UsageStatsSection(
             }
         }
     } else {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                summary.modelTotals.forEachIndexed { index, entry ->
-                    if (index > 0) {
-                        HorizontalDivider()
-                    }
-                    ModelUsageRow(modelId = entry.modelId, stats = entry.stats)
-                }
-            }
-        }
+        UsageEntriesCard(entries = summary.modelTotals)
     }
 
     FlowRow(
@@ -1492,12 +1436,7 @@ private fun UsageStatsSection(
     }
 
     if (showNoBrowserHint) {
-        Text(
-            text = stringResource(R.string.usage_no_browser),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag("settings_usage_no_browser_hint")
-        )
+        NoBrowserHintText(R.string.usage_no_browser, "settings_usage_no_browser_hint")
     }
 
     Text(
@@ -1534,6 +1473,38 @@ private fun UsageStatsSection(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun UsageEntriesCard(
+    entries: List<ModelUsageEntry>,
+    header: String? = null
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (header != null) {
+                Text(
+                    text = header,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            entries.forEachIndexed { index, entry ->
+                if (index > 0) {
+                    HorizontalDivider()
+                }
+                ModelUsageRow(modelId = entry.modelId, stats = entry.stats)
+            }
+        }
     }
 }
 

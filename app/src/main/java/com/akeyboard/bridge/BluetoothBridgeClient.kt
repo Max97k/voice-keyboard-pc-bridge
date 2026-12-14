@@ -145,10 +145,7 @@ class BluetoothBridgeClient internal constructor(
     private var pendingAck: CompletableDeferred<String?>? = null
     private var monitorReceiver: BroadcastReceiver? = null
 
-    @Volatile
     private var connectingSocket: BridgeTransport? = null
-
-    @Volatile
     private var connectCancelled: Boolean = false
 
     private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
@@ -269,47 +266,82 @@ class BluetoothBridgeClient internal constructor(
         createTransport: () -> BridgeTransport
     ): Result<Unit> = ioMutex.withLock {
         disconnect()
-        connectCancelled = false
-        _connectionState.value = ConnectionState.Connecting(deviceName)
+        synchronized(stateLock) {
+            connectCancelled = false
+            _connectionState.value = ConnectionState.Connecting(deviceName)
+        }
 
         return withContext(ioDispatcher) {
             var transport: BridgeTransport? = null
             try {
                 transport = createTransport()
-                connectingSocket = transport
-                if (connectCancelled) {
+                val alreadyCancelled = synchronized(stateLock) {
+                    if (connectCancelled) {
+                        _connectionState.value = ConnectionState.Disconnected
+                        true
+                    } else {
+                        connectingSocket = transport
+                        false
+                    }
+                }
+                if (alreadyCancelled) {
                     closeQuietly(transport)
-                    _connectionState.value = ConnectionState.Disconnected
                     return@withContext Result.failure(IOException("Connection cancelled"))
                 }
                 transport.connect()
-                if (connectCancelled) {
+                val cancelledBeforeReader = synchronized(stateLock) {
+                    if (connectCancelled) {
+                        connectingSocket = null
+                        _connectionState.value = ConnectionState.Disconnected
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (cancelledBeforeReader) {
                     closeQuietly(transport)
-                    _connectionState.value = ConnectionState.Disconnected
                     return@withContext Result.failure(IOException("Connection cancelled"))
                 }
                 val activeReader = BufferedReader(
                     InputStreamReader(transport.inputStream, Charsets.UTF_8)
                 )
-                synchronized(stateLock) {
-                    socket = transport
-                    reader = activeReader
-                    readerJob = readerScope.launch {
-                        readIncomingLoop(transport, activeReader)
+                val installed = synchronized(stateLock) {
+                    connectingSocket = null
+                    if (connectCancelled) {
+                        _connectionState.value = ConnectionState.Disconnected
+                        false
+                    } else {
+                        socket = transport
+                        reader = activeReader
+                        readerJob = readerScope.launch {
+                            readIncomingLoop(transport, activeReader)
+                        }
+                        _connectionState.value = ConnectionState.Connected(deviceName)
+                        true
                     }
                 }
-                _connectionState.value = ConnectionState.Connected(deviceName)
+                if (!installed) {
+                    closeQuietly(activeReader)
+                    closeQuietly(transport)
+                    return@withContext Result.failure(IOException("Connection cancelled"))
+                }
                 Result.success(Unit)
             } catch (e: IOException) {
                 closeQuietly(transport)
-                if (!connectCancelled) {
+                val wasCancelled = synchronized(stateLock) {
+                    if (connectingSocket === transport) {
+                        connectingSocket = null
+                    }
+                    connectCancelled
+                }
+                if (!wasCancelled) {
                     DiagnosticLog.record(
                         "Bridge",
                         "connect_error",
                         "${e::class.simpleName}: ${e.message.orEmpty()}"
                     )
                 }
-                _connectionState.value = if (connectCancelled) {
+                _connectionState.value = if (wasCancelled) {
                     ConnectionState.Disconnected
                 } else {
                     ConnectionState.Error(e.message ?: "Bluetooth connect failed")
@@ -317,6 +349,11 @@ class BluetoothBridgeClient internal constructor(
                 Result.failure(e)
             } catch (e: SecurityException) {
                 closeQuietly(transport)
+                synchronized(stateLock) {
+                    if (connectingSocket === transport) {
+                        connectingSocket = null
+                    }
+                }
                 DiagnosticLog.record(
                     "Bridge",
                     "connect_error",
@@ -325,19 +362,26 @@ class BluetoothBridgeClient internal constructor(
                 _connectionState.value = ConnectionState.Error(e.message ?: "Permission denied")
                 Result.failure(e)
             } finally {
-                connectingSocket = null
+                synchronized(stateLock) {
+                    if (connectingSocket === transport) {
+                        connectingSocket = null
+                    }
+                }
             }
         }
     }
 
     fun cancelConnect() {
-        connectCancelled = true
-        val pendingSocket = connectingSocket
-        connectingSocket = null
-        closeQuietly(pendingSocket)
-        if (_connectionState.value is ConnectionState.Connecting) {
-            _connectionState.value = ConnectionState.Disconnected
+        val pendingSocket = synchronized(stateLock) {
+            connectCancelled = true
+            val s = connectingSocket
+            connectingSocket = null
+            if (_connectionState.value is ConnectionState.Connecting) {
+                _connectionState.value = ConnectionState.Disconnected
+            }
+            s
         }
+        closeQuietly(pendingSocket)
     }
 
     suspend fun sendCommand(command: BridgeCommand): Result<Unit> = ioMutex.withLock {
@@ -447,14 +491,13 @@ class BluetoothBridgeClient internal constructor(
     }
 
     fun disconnect() {
-        connectCancelled = true
-        val pendingSocket = connectingSocket
-        connectingSocket = null
-        closeQuietly(pendingSocket)
-
+        val pendingSocket: BridgeTransport?
         val activeSocket: BridgeTransport?
         val jobToCancel: Job?
         synchronized(stateLock) {
+            connectCancelled = true
+            pendingSocket = connectingSocket
+            connectingSocket = null
             activeSocket = socket
             reader = null
             socket = null
@@ -464,6 +507,7 @@ class BluetoothBridgeClient internal constructor(
             pendingAck = null
             _connectionState.value = ConnectionState.Disconnected
         }
+        closeQuietly(pendingSocket)
         closeQuietly(activeSocket)
         jobToCancel?.cancel()
     }

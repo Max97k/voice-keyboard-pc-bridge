@@ -36,7 +36,9 @@ open class AudioCaptureManager(
 ) {
     var onCaptureError: ((AudioFailureReason) -> Unit)? = null
 
+    private val stateLock = Any()
     private var audioRecord: AudioRecord? = null
+    private var audioRecordReleased: AtomicBoolean? = null
     private var captureJob: Job? = null
     private val isStopping = AtomicBoolean(false)
 
@@ -97,33 +99,43 @@ open class AudioCaptureManager(
             return AudioCaptureResult.Failed(AudioFailureReason.NO_PERMISSION)
         }
 
-        audioRecord = recorder
         val channel = Channel<ByteArray>(
             capacity = CHANNEL_CAPACITY_FRAMES,
             onBufferOverflow = BufferOverflow.DROP_OLDEST
         )
+        val released = AtomicBoolean(false)
 
-        isStopping.set(false)
-        captureJob = scope.launch(Dispatchers.IO) {
-            val readBuf = ByteArray(FRAME_BYTES)
-            try {
-                while (isActive && !isStopping.get()) {
-                    val read = recorder.read(readBuf, 0, FRAME_BYTES)
-                    if (read > 0) {
-                        channel.trySend(readBuf.copyOf(read))
-                    } else if (read == AudioRecord.ERROR_INVALID_OPERATION ||
-                        read == AudioRecord.ERROR_DEAD_OBJECT ||
-                        read == AudioRecord.ERROR_BAD_VALUE
-                    ) {
-                        if (!isStopping.get()) {
-                            DiagnosticLog.record("Audio", "read_error", "code=$read")
-                            onCaptureError?.invoke(AudioFailureReason.MIC_UNAVAILABLE)
+        synchronized(stateLock) {
+            audioRecord = recorder
+            audioRecordReleased = released
+            isStopping.set(false)
+            captureJob = scope.launch(Dispatchers.IO) {
+                val readBuf = ByteArray(FRAME_BYTES)
+                try {
+                    while (isActive && !isStopping.get()) {
+                        val read = recorder.read(readBuf, 0, FRAME_BYTES)
+                        if (read > 0) {
+                            channel.trySend(readBuf.copyOf(read))
+                        } else if (read == AudioRecord.ERROR_INVALID_OPERATION ||
+                            read == AudioRecord.ERROR_DEAD_OBJECT ||
+                            read == AudioRecord.ERROR_BAD_VALUE
+                        ) {
+                            if (!isStopping.get()) {
+                                DiagnosticLog.record("Audio", "read_error", "code=$read")
+                                onCaptureError?.invoke(AudioFailureReason.MIC_UNAVAILABLE)
+                            }
+                            break
                         }
-                        break
                     }
+                } finally {
+                    channel.close()
+                    runCatching {
+                        if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                            recorder.stop()
+                        }
+                    }
+                    releaseOnce(recorder, released)
                 }
-            } finally {
-                channel.close()
             }
         }
         return AudioCaptureResult.Started(channel)
@@ -131,23 +143,32 @@ open class AudioCaptureManager(
 
     open fun stop() {
         isStopping.set(true)
-        captureJob?.cancel()
-        captureJob = null
-        audioRecord?.let { rec ->
-            try {
-                if (rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                    rec.stop()
-                }
-            } catch (_: IllegalStateException) {
-                // Already stopped
-            }
-            try {
-                rec.release()
-            } catch (_: Exception) {
-                // Ignore release errors
+        val rec: AudioRecord?
+        val rel: AtomicBoolean?
+        val job: Job?
+        synchronized(stateLock) {
+            rec = audioRecord
+            rel = audioRecordReleased
+            job = captureJob
+            audioRecord = null
+            audioRecordReleased = null
+            captureJob = null
+        }
+        runCatching {
+            if (rec != null && rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                rec.stop()
             }
         }
-        audioRecord = null
+        job?.cancel()
+        if (job == null && rec != null && rel != null) {
+            releaseOnce(rec, rel)
+        }
+    }
+
+    private fun releaseOnce(rec: AudioRecord, released: AtomicBoolean) {
+        if (released.compareAndSet(false, true)) {
+            runCatching { rec.release() }
+        }
     }
 
     companion object {

@@ -50,6 +50,7 @@ class VoiceDictationSession(
 ) {
     private var phase = VoiceSessionPhase.IDLE
     private var warmUpJob: Job? = null
+    private var startJob: Job? = null
     private var liveEventsJob: Job? = null
     private var maxDurationJob: Job? = null
     private var finalizeJob: Job? = null
@@ -83,7 +84,7 @@ class VoiceDictationSession(
     }
 
     fun onMicPressed() {
-        if (phase == VoiceSessionPhase.FINALIZING || phase == VoiceSessionPhase.RECORDING) return
+        if (phase == VoiceSessionPhase.FINALIZING || phase == VoiceSessionPhase.RECORDING || startJob?.isActive == true) return
         if (!hasMicPermission()) {
             onError(VoiceSessionError.NO_PERMISSION)
             return
@@ -93,48 +94,61 @@ class VoiceDictationSession(
             return
         }
 
-        scope.launch {
-            val key = loadApiKey()
-            if (key.isNullOrBlank()) {
-                onError(VoiceSessionError.NO_KEY)
-                return@launch
-            }
-            val settings = settingsRepository.settings.first()
-            when (val capture = audioManager.start(scope)) {
-                is AudioCaptureResult.Failed -> {
-                    onError(
-                        when (capture.reason) {
-                            AudioFailureReason.NO_PERMISSION -> VoiceSessionError.NO_PERMISSION
-                            AudioFailureReason.MIC_UNAVAILABLE -> VoiceSessionError.MIC_BUSY
-                        }
-                    )
+        var launched: Job? = null
+        launched = scope.launch {
+            try {
+                val key = loadApiKey()
+                if (key.isNullOrBlank()) {
+                    onError(VoiceSessionError.NO_KEY)
+                    return@launch
                 }
-                is AudioCaptureResult.Started -> {
-                    runningComposingText.clear()
-                    hasCommittedCurrentTurn = false
-                    setPhase(VoiceSessionPhase.RECORDING)
-                    DiagnosticLog.record("Session", "start", "model=${settings.selectedModelId}")
-                    liveClient.startUtterance(
-                        scope = scope,
-                        apiKey = key,
-                        modelId = settings.selectedModelId,
-                        audioFrames = capture.frames,
-                        languageCodes = settings.languageCodes,
-                        smartMode = settings.smartModeEnabled
-                    )
-                    maxDurationJob?.cancel()
-                    maxDurationJob = scope.launch {
-                        delay(MAX_HOLD_DURATION_MS)
-                        if (phase == VoiceSessionPhase.RECORDING) {
-                            stopAndFinalize(reachedCap = true)
+                val settings = settingsRepository.settings.first()
+                when (val capture = audioManager.start(scope)) {
+                    is AudioCaptureResult.Failed -> {
+                        onError(
+                            when (capture.reason) {
+                                AudioFailureReason.NO_PERMISSION -> VoiceSessionError.NO_PERMISSION
+                                AudioFailureReason.MIC_UNAVAILABLE -> VoiceSessionError.MIC_BUSY
+                            }
+                        )
+                    }
+                    is AudioCaptureResult.Started -> {
+                        runningComposingText.clear()
+                        hasCommittedCurrentTurn = false
+                        setPhase(VoiceSessionPhase.RECORDING)
+                        DiagnosticLog.record("Session", "start", "model=${settings.selectedModelId}")
+                        liveClient.startUtterance(
+                            scope = scope,
+                            apiKey = key,
+                            modelId = settings.selectedModelId,
+                            audioFrames = capture.frames,
+                            languageCodes = settings.languageCodes,
+                            smartMode = settings.smartModeEnabled
+                        )
+                        maxDurationJob?.cancel()
+                        maxDurationJob = scope.launch {
+                            delay(MAX_HOLD_DURATION_MS)
+                            if (phase == VoiceSessionPhase.RECORDING) {
+                                stopAndFinalize(reachedCap = true)
+                            }
                         }
                     }
                 }
+            } finally {
+                if (startJob === launched) {
+                    startJob = null
+                }
             }
         }
+        startJob = launched
     }
 
     fun onMicReleased() {
+        if (startJob?.isActive == true) {
+            startJob?.cancel()
+            startJob = null
+            return
+        }
         if (phase != VoiceSessionPhase.RECORDING) return
         stopAndFinalize(reachedCap = false)
     }
@@ -142,6 +156,8 @@ class VoiceDictationSession(
     fun abort() {
         warmUpJob?.cancel()
         warmUpJob = null
+        startJob?.cancel()
+        startJob = null
         maxDurationJob?.cancel()
         finalizeJob?.cancel()
         audioManager.stop()
@@ -311,16 +327,56 @@ class VoiceDictationSession(
 
     companion object {
         private const val MAX_HOLD_DURATION_MS = 60_000L
-        private val EDGE_LINE_BREAK_REGEX = Regex(
-            """^(?:[ \t]*[\r\n\u000B\u000C\u0085\u2028\u2029]+[ \t]*)+|(?:[ \t]*[\r\n\u000B\u000C\u0085\u2028\u2029]+[ \t]*)+$"""
-        )
-        private val INNER_LINE_BREAK_REGEX = Regex(
-            """[ \t]*[\r\n\u000B\u000C\u0085\u2028\u2029]+[ \t]*"""
-        )
+
+        private fun isLineBreak(c: Char): Boolean =
+            c == '\r' || c == '\n' || c == '\u000B' || c == '\u000C' ||
+                c == '\u0085' || c == '\u2028' || c == '\u2029'
 
         internal fun sanitizeSingleLine(text: String): String {
-            val trimmedEdges = EDGE_LINE_BREAK_REGEX.replace(text, "")
-            return INNER_LINE_BREAK_REGEX.replace(trimmedEdges, " ")
+            val len = text.length
+            var firstBreak = -1
+            for (idx in 0 until len) {
+                if (isLineBreak(text[idx])) {
+                    firstBreak = idx
+                    break
+                }
+            }
+            if (firstBreak < 0) return text
+
+            val out = StringBuilder(len)
+            var i = 0
+            while (i < len) {
+                val c = text[i]
+                if (c == ' ' || c == '\t' || isLineBreak(c)) {
+                    val start = i
+                    var hasBreak = false
+                    while (i < len) {
+                        val ch = text[i]
+                        if (isLineBreak(ch)) {
+                            hasBreak = true
+                            i++
+                        } else if (ch == ' ' || ch == '\t') {
+                            i++
+                        } else {
+                            break
+                        }
+                    }
+                    if (!hasBreak) {
+                        out.append(text, start, i)
+                    } else if (out.isNotEmpty() && i < len) {
+                        out.append(' ')
+                    }
+                } else {
+                    val start = i
+                    while (i < len) {
+                        val ch = text[i]
+                        if (ch == ' ' || ch == '\t' || isLineBreak(ch)) break
+                        i++
+                    }
+                    out.append(text, start, i)
+                }
+            }
+            return out.toString()
         }
     }
 }

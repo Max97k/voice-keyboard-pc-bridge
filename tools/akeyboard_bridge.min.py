@@ -1,7 +1,7 @@
 # Copyright 2026 Max97k
 # SPDX-License-Identifier: Apache-2.0
 
-import ctypes, json, re, select, socket, sys, threading
+import array, ctypes, json, re, select, socket, sys, threading
 
 class G(ctypes.Structure):
     _fields_ = [('a', ctypes.c_uint32), ('b', ctypes.c_uint16), ('c', ctypes.c_uint16), ('d', ctypes.c_ubyte * 8)]
@@ -31,8 +31,9 @@ st = threading.Event()
 dn = threading.Event()
 P = {10054, 10053, 10058, 10060}
 BF = (2, 5, 10)
+LB = ("\r", "\n", "\x0b", "\x0c", "\x85", "\u2028", "\u2029")
 R1 = re.compile(r"^(?:[ \t]*[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*)+|(?:[ \t]*[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*)+$")
-R2 = re.compile(r"[ \t]*[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*")
+R2 = re.compile(r"[ \t]*(?:[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*)+")
 GD = G(0x8e7b3f20, 0x4c6a, 0x4d8e, (ctypes.c_ubyte * 8)(0x9a, 0x1b, 0x2c, 0x3d, 0x4e, 0x5f, 0x6a, 0x7b))
 
 def _c(t):
@@ -62,7 +63,7 @@ if k32:
     k32.SetConsoleCtrlHandler.restype = ctypes.c_long
 
 def hf(): return bool(u32.GetForegroundWindow()) if u32 else False
-def cl(s): return R2.sub(" ", R1.sub("", s))
+def cl(s): return s if not any(c in s for c in LB) else R2.sub(" ", R1.sub("", s))
 def mi(v=0, s=0, f=0): return IN(1, IU(k=KI(v, s, f, 0, 0)))
 
 def vk(k, sf=None, mf=None):
@@ -72,8 +73,12 @@ def vk(k, sf=None, mf=None):
     return None if n == 2 else ("uipi" if n == 0 else "send_failed")
 
 def ck(s, m=32):
-    b = s.encode("utf-16-le")
-    u = [int.from_bytes(b[i:i+2], "little") for i in range(0, len(b), 2)]
+    if m <= 0:
+        raise ValueError("max_units must be positive")
+    a = array.array("H")
+    a.frombytes(s.encode("utf-16-le"))
+    if sys.byteorder != "little": a.byteswap()
+    u = a.tolist()
     r, i = [], 0
     while i < len(u):
         e = min(i + m, len(u))
@@ -100,11 +105,10 @@ def pr(l, sf=None, ff=None, mf=None):
     except: return {"ok": False, "err": "bad_json"}
     if not isinstance(p, dict): return {"ok": False, "err": "bad_payload"}
     t = p.get("type")
-    f_ok = ff() if ff else hf()
     if t == "text":
         v = p.get("value")
         if not isinstance(v, str): return {"ok": False, "err": "bad_value"}
-        if not f_ok: return {"ok": False, "err": "no_focus"}
+        if not (ff() if ff else hf()): return {"ok": False, "err": "no_focus"}
         e = tx(v, sf=sf)
         return {"ok": True} if e is None else {"ok": False, "err": e}
     if t == "key":
@@ -112,7 +116,7 @@ def pr(l, sf=None, ff=None, mf=None):
         vm = {"ENTER": 0x0D, "BACKSPACE": 0x08}
         val = vm.get(k) if isinstance(k, str) else None
         if val is None: return {"ok": False, "err": "bad_key"}
-        if not f_ok: return {"ok": False, "err": "no_focus"}
+        if not (ff() if ff else hf()): return {"ok": False, "err": "no_focus"}
         e = vk(val, sf=sf, mf=mf)
         return {"ok": True} if e is None else {"ok": False, "err": e}
     return {"ok": False, "err": "unknown_type"}
@@ -150,11 +154,12 @@ def hc(c, buf, pf=pr):
         buf.extend(d)
         if len(buf) > 65536 and b"\n" not in buf:
             rj(c, buf); return False
+        p = 0
         while True:
-            i = buf.find(b"\n")
+            i = buf.find(b"\n", p)
             if i == -1: break
-            raw = bytes(buf[:i])
-            del buf[:i+1]
+            raw = bytes(buf[p:i])
+            p = i + 1
             if len(raw) > 65536:
                 rj(c, buf); return False
             try: txt = raw.decode("utf-8")
@@ -163,6 +168,7 @@ def hc(c, buf, pf=pr):
             res = pf(txt)
             if res is not None:
                 c.sendall((json.dumps(res) + "\n").encode("utf-8"))
+        if p: del buf[:p]
         if len(buf) > 65536:
             rj(c, buf); return False
         return True

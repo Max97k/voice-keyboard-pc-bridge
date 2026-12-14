@@ -123,10 +123,21 @@ object DiagnosticLog {
 
     internal fun sanitizeDetail(detail: String): String {
         if (detail.isBlank()) return ""
-        var cleaned = GeminiLiveClient.sanitizeKey(detail)
-        cleaned = API_KEY_REGEX.replace(cleaned, "REDACTED_KEY")
-        cleaned = BEARER_REGEX.replace(cleaned, "Bearer REDACTED")
-        cleaned = NEWLINE_REGEX.replace(cleaned, " ").trim()
+        var cleaned = if (detail.contains("key=", ignoreCase = true)) {
+            GeminiLiveClient.sanitizeKey(detail)
+        } else {
+            detail
+        }
+        if (cleaned.contains("AIza")) {
+            cleaned = API_KEY_REGEX.replace(cleaned, "REDACTED_KEY")
+        }
+        if (cleaned.contains("bearer", ignoreCase = true)) {
+            cleaned = BEARER_REGEX.replace(cleaned, "Bearer REDACTED")
+        }
+        if (cleaned.indexOf('\n') >= 0 || cleaned.indexOf('\r') >= 0) {
+            cleaned = NEWLINE_REGEX.replace(cleaned, " ")
+        }
+        cleaned = cleaned.trim()
         return if (cleaned.length > MAX_DETAIL_LEN) {
             cleaned.take(MAX_DETAIL_LEN - 1) + "…"
         } else {

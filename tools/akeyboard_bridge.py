@@ -3,11 +3,12 @@
 
 """Standalone Windows 10/11 Bluetooth RFCOMM receiver for AKeyboard Voice Bridge.
 
-Uses only Python 3.10+ standard library (socket, select, re, json, ctypes, threading).
+Uses only Python 3.10+ standard library (array, socket, select, re, json, ctypes, threading).
 """
 
 from __future__ import annotations
 
+import array
 import ctypes
 from ctypes import wintypes
 import json
@@ -295,8 +296,14 @@ def build_virtual_key_inputs(vk: int, map_vk_fn=_default_map_vk) -> list[INPUT]:
 
 
 def chunk_utf16_units(text: str, max_units: int = UNICODE_CHUNK_UNITS) -> list[list[int]]:
+    if max_units <= 0:
+        raise ValueError("max_units must be positive")
     raw = text.encode("utf-16-le")
-    units = [int.from_bytes(raw[i : i + 2], "little") for i in range(0, len(raw), 2)]
+    arr = array.array("H")
+    arr.frombytes(raw)
+    if sys.byteorder != "little":
+        arr.byteswap()
+    units = arr.tolist()
     chunks: list[list[int]] = []
     idx = 0
     while idx < len(units):
@@ -326,13 +333,16 @@ def send_virtual_key(
     return "send_failed"
 
 
+_LINE_BREAK_CHARS = ("\r", "\n", "\x0b", "\x0c", "\x85", "\u2028", "\u2029")
 _EDGE_LINE_BREAK_RE = re.compile(
     r"^(?:[ \t]*[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*)+|(?:[ \t]*[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*)+$"
 )
-_INNER_LINE_BREAK_RE = re.compile(r"[ \t]*[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*")
+_INNER_LINE_BREAK_RE = re.compile(r"[ \t]*(?:[\r\n\x0b\x0c\x85\u2028\u2029]+[ \t]*)+")
 
 
 def sanitize_unicode_text(text: str) -> str:
+    if not any(c in text for c in _LINE_BREAK_CHARS):
+        return text
     cleaned = _EDGE_LINE_BREAK_RE.sub("", text)
     return _INNER_LINE_BREAK_RE.sub(" ", cleaned)
 
@@ -527,12 +537,13 @@ def _handle_client_data(client_sock, rx_buffer: bytearray, process_fn=process_li
             _reject_oversized_line(client_sock, rx_buffer)
             return False
 
+        pos = 0
         while True:
-            newline_idx = rx_buffer.find(b"\n")
+            newline_idx = rx_buffer.find(b"\n", pos)
             if newline_idx == -1:
                 break
-            raw_line = bytes(rx_buffer[:newline_idx])
-            del rx_buffer[: newline_idx + 1]
+            raw_line = bytes(rx_buffer[pos:newline_idx])
+            pos = newline_idx + 1
             if len(raw_line) > MAX_LINE_BYTES:
                 _reject_oversized_line(client_sock, rx_buffer)
                 return False
@@ -544,6 +555,9 @@ def _handle_client_data(client_sock, rx_buffer: bytearray, process_fn=process_li
             resp = process_fn(text_line)
             if resp is not None:
                 client_sock.sendall((json.dumps(resp) + "\n").encode("utf-8"))
+
+        if pos:
+            del rx_buffer[:pos]
 
         if len(rx_buffer) > MAX_LINE_BYTES:
             _reject_oversized_line(client_sock, rx_buffer)

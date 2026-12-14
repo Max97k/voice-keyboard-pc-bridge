@@ -21,7 +21,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -45,7 +44,7 @@ sealed class LiveEvent {
     data class Failed(val error: LiveError) : LiveEvent()
 }
 
-private class ConnectionUsageTracker(private val modelId: String) {
+internal class ConnectionUsageTracker(private val modelId: String) {
     private var lastPrompt = 0L
     private var lastResponse = 0L
     private var lastThoughts = 0L
@@ -170,7 +169,10 @@ class GeminiLiveClient(
     private var setupSucceeded = false
     private var idleTtlJob: Job? = null
     private var streamJob: Job? = null
+    @Volatile
     private var isUtteranceActive = false
+
+    @Volatile
     private var hasSentActivityStart = false
     private val connectionSeq = AtomicInteger(0)
     private var currentConnId = 0
@@ -280,17 +282,12 @@ class GeminiLiveClient(
                 return@launch
             }
             DiagnosticLog.record("Live", "activity_start", "conn=#$connId")
-            ws.send(json.encodeToString(RealtimeActivityStartEnvelope()))
+            ws.send(ACTIVITY_START_JSON)
             hasSentActivityStart = true
             for (frame in audioFrames) {
                 if (!isUtteranceActive) break
                 val b64 = base64Encoder(frame)
-                val envelope = RealtimeAudioEnvelope(
-                    realtimeInput = RealtimeAudioInput(
-                        audio = RealtimeAudioBlob(data = b64)
-                    )
-                )
-                if (ws.send(json.encodeToString(envelope))) {
+                if (ws.send(encodeAudioFrameJson(b64))) {
                     framesSent.incrementAndGet()
                     tracker?.recordAudioBytes(frame.size)
                 }
@@ -300,13 +297,22 @@ class GeminiLiveClient(
 
     suspend fun finishUtterance(scope: CoroutineScope): Boolean {
         isUtteranceActive = false
-        streamJob?.join()
+        val activeStreamJob = synchronized(this) { streamJob }
+        if (activeStreamJob != null) {
+            val joined = withTimeoutOrNull(finalizeTimeoutMs) {
+                activeStreamJob.join()
+                true
+            } ?: false
+            if (!joined) {
+                activeStreamJob.cancel()
+            }
+        }
         val (ws, connId, framesSentCount) = synchronized(this) {
             Triple(webSocket, currentConnId, currentFramesSent.get())
         }
         if (ws != null && hasSentActivityStart && setupCompleteDeferred?.isCompleted == true) {
             DiagnosticLog.record("Live", "activity_end", "conn=#$connId frames=$framesSentCount")
-            ws.send(json.encodeToString(RealtimeActivityEndEnvelope()))
+            ws.send(ACTIVITY_END_JSON)
         }
         resetIdleTtl(scope)
         return ws != null
@@ -379,6 +385,8 @@ class GeminiLiveClient(
 
     private fun closeInternal(preserveUtteranceFlag: Boolean, closeDraining: Boolean) {
         val activeWs: WebSocket?
+        val activeConnId: Int
+        val activeTracker: ConnectionUsageTracker?
         val drainedList: List<Pair<WebSocket, DrainingEntry>>
         synchronized(this) {
             if (!preserveUtteranceFlag) {
@@ -396,6 +404,8 @@ class GeminiLiveClient(
             currentModelId = null
             currentLanguageCodes = null
             currentSmartMode = null
+            activeConnId = currentConnId
+            activeTracker = currentTracker
             currentConnId = 0
             currentFramesSent = AtomicInteger(0)
             currentTracker = null
@@ -409,6 +419,9 @@ class GeminiLiveClient(
             }
         }
         activeWs?.let { runCatching { it.close(1000, "closed") } }
+        if (!preserveUtteranceFlag && activeTracker != null) {
+            emitFallbackIfNeeded(activeConnId, activeTracker)
+        }
         drainedList.forEach { (ws, entry) ->
             entry.timeoutJob.cancel()
             DiagnosticLog.record("Live", "drain_done", "conn=#${entry.connId} reason=closed")
@@ -574,7 +587,7 @@ class GeminiLiveClient(
             return
         }
 
-        logIncomingFrame(connId, isActive, raw)
+        logIncomingFrame(connId, isActive, envelope)
 
         envelope.usageMetadata?.let { meta ->
             val delta = tracker.computeDelta(meta)
@@ -615,17 +628,7 @@ class GeminiLiveClient(
                 "server_error",
                 "code=$code status=$status $msg"
             )
-            val isRegion = msg.contains("location is not supported", ignoreCase = true) ||
-                msg.contains("Regional restrictions", ignoreCase = true) ||
-                (status.equals("FAILED_PRECONDITION", ignoreCase = true) && msg.contains("location", ignoreCase = true))
-
-            val err = when {
-                isRegion -> LiveError.RegionNotSupported
-                code == 401 || code == 403 || msg.contains("API_KEY_INVALID", ignoreCase = true) ->
-                    LiveError.InvalidKey
-                code == 429 -> LiveError.QuotaExceeded
-                else -> LiveError.Network(msg.ifBlank { "Server error $code" })
-            }
+            val err = mapServerError(envelope.error)
             synchronized(this) {
                 if (setupCompleteDeferred === deferred) {
                     setupSucceeded = false
@@ -657,32 +660,60 @@ class GeminiLiveClient(
         }
     }
 
-    private fun logIncomingFrame(connId: Int, isActive: Boolean, raw: String) {
-        val obj = runCatching { json.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: return
-        val topKeys = obj.keys
-        val scObj = obj["serverContent"] as? JsonObject
-        val scKeys = scObj?.keys.orEmpty()
-        val isPureInterim = topKeys.size == 1 &&
-            topKeys.contains("serverContent") &&
-            scKeys.isNotEmpty() &&
-            scKeys.all { it == "interimInputTranscription" }
+    private fun logIncomingFrame(connId: Int, isActive: Boolean, envelope: ServerEnvelope) {
+        val sc = envelope.serverContent
+        val isPureInterim = envelope.setupComplete == null &&
+            envelope.error == null &&
+            envelope.usageMetadata == null &&
+            sc != null &&
+            sc.interimInputTranscription != null &&
+            sc.inputTranscription == null &&
+            sc.generationComplete == null &&
+            sc.turnComplete == null
         if (isPureInterim) return
 
-        val scDesc = if (scObj == null) "none" else scKeys.joinToString(",")
-        val usageJson = obj["usageMetadata"]?.toString() ?: "none"
+        val keys = buildList(4) {
+            if (envelope.setupComplete != null) add("setupComplete")
+            if (sc != null) add("serverContent")
+            if (envelope.usageMetadata != null) add("usageMetadata")
+            if (envelope.error != null) add("error")
+        }.joinToString(",")
+        val scDesc = if (sc == null) {
+            "none"
+        } else {
+            buildList(4) {
+                if (sc.interimInputTranscription != null) add("interimInputTranscription")
+                if (sc.inputTranscription != null) add("inputTranscription")
+                if (sc.generationComplete != null) add("generationComplete")
+                if (sc.turnComplete != null) add("turnComplete")
+            }.joinToString(",")
+        }
+        val usageDesc = envelope.usageMetadata?.let { m ->
+            "total=${m.totalTokenCount ?: 0},in=${m.promptTokenCount ?: 0},out=${m.responseTokenCount ?: 0}"
+        } ?: "none"
         DiagnosticLog.record(
             "Live",
             "rx",
-            "conn=#$connId active=$isActive keys=[${topKeys.joinToString(",")}] sc=[$scDesc] usage=$usageJson"
+            "conn=#$connId active=$isActive keys=[$keys] sc=[$scDesc] usage=$usageDesc"
         )
     }
 
-    private fun mapCloseError(code: Int, reason: String): LiveError {
+    internal fun mapServerError(error: ServerError): LiveError {
+        val code = error.code ?: 0
+        val status = error.status.orEmpty()
+        val msg = sanitizeKey(error.message.orEmpty())
+        return when {
+            isRegionRestrictedMessage(msg, status) -> LiveError.RegionNotSupported
+            code == 401 || code == 403 || msg.contains("API_KEY_INVALID", ignoreCase = true) ->
+                LiveError.InvalidKey
+            code == 429 -> LiveError.QuotaExceeded
+            else -> LiveError.Network(msg.ifBlank { "Server error $code" })
+        }
+    }
+
+    internal fun mapCloseError(code: Int, reason: String): LiveError {
         val clean = sanitizeKey(reason)
-        val isRegion = clean.contains("location is not supported", ignoreCase = true) ||
-            clean.contains("Regional restrictions", ignoreCase = true) ||
-            (clean.contains("FAILED_PRECONDITION", ignoreCase = true) && clean.contains("location", ignoreCase = true))
-        if (isRegion) return LiveError.RegionNotSupported
+        if (isRegionRestrictedMessage(clean)) return LiveError.RegionNotSupported
 
         return when {
             (code == 1007 || code == 1008) &&
@@ -698,10 +729,7 @@ class GeminiLiveClient(
     private fun mapFailure(t: Throwable, response: Response?): LiveError {
         val code = response?.code
         val detail = sanitizeKey(t.message ?: t::class.simpleName.orEmpty())
-        val isRegion = detail.contains("location is not supported", ignoreCase = true) ||
-            detail.contains("Regional restrictions", ignoreCase = true) ||
-            (detail.contains("FAILED_PRECONDITION", ignoreCase = true) && detail.contains("location", ignoreCase = true))
-        if (isRegion) return LiveError.RegionNotSupported
+        if (isRegionRestrictedMessage(detail)) return LiveError.RegionNotSupported
 
         return when (code) {
             401, 403 -> LiveError.InvalidKey
@@ -722,9 +750,28 @@ class GeminiLiveClient(
         const val DEFAULT_FINALIZE_TIMEOUT_MS = 2_000L
         const val DEFAULT_DRAIN_TIMEOUT_MS = 900L
         private const val SETUP_TIMEOUT_MS = 10_000L
+        private const val ACTIVITY_START_JSON = """{"realtimeInput":{"activityStart":{}}}"""
+        private const val ACTIVITY_END_JSON = """{"realtimeInput":{"activityEnd":{}}}"""
+        private const val AUDIO_FRAME_PREFIX =
+            """{"realtimeInput":{"audio":{"mimeType":"audio/pcm;rate=16000","data":""""
+        private const val AUDIO_FRAME_SUFFIX = """"}}}"""
 
         private val KEY_QUERY_REGEX = Regex("([?&]key=)[^&\\s]+", RegexOption.IGNORE_CASE)
 
-        fun sanitizeKey(text: String): String = KEY_QUERY_REGEX.replace(text, "$1REDACTED")
+        internal fun encodeAudioFrameJson(base64Pcm: String): String = StringBuilder(
+            AUDIO_FRAME_PREFIX.length + base64Pcm.length + AUDIO_FRAME_SUFFIX.length
+        ).append(AUDIO_FRAME_PREFIX).append(base64Pcm).append(AUDIO_FRAME_SUFFIX).toString()
+
+        internal fun isRegionRestrictedMessage(message: String, status: String = ""): Boolean =
+            message.contains("location is not supported", ignoreCase = true) ||
+                message.contains("Regional restrictions", ignoreCase = true) ||
+                ((status.equals("FAILED_PRECONDITION", ignoreCase = true) ||
+                    message.contains("FAILED_PRECONDITION", ignoreCase = true)) &&
+                    message.contains("location", ignoreCase = true))
+
+        fun sanitizeKey(text: String): String {
+            if (!text.contains("key=", ignoreCase = true)) return text
+            return KEY_QUERY_REGEX.replace(text, "$1REDACTED")
+        }
     }
 }

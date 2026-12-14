@@ -10,7 +10,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
@@ -98,6 +97,7 @@ import com.akeyboard.settings.SettingsActivity
 import com.akeyboard.ui.AKeyboardTheme
 import com.akeyboard.ui.HoldToSpeakMicButton
 import com.akeyboard.util.hasPermission
+import com.akeyboard.util.openAppDetailsSettings
 import com.akeyboard.util.openExternalUrl
 import com.akeyboard.util.readClipboardText
 
@@ -299,11 +299,7 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                             }
                         },
                         onOpenAppInfo = {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                }
-                            )
+                            context.openAppDetailsSettings()
                         },
                         onEnableBluetooth = { viewModel.onEnableBluetoothClicked() },
                         onOpenBluetoothSettings = {
@@ -374,8 +370,8 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                         }
                     }
 
-                    when (connectionState) {
-                        is ConnectionState.Connected -> {
+                    when {
+                        connectionState is ConnectionState.Connected -> {
                             OutlinedButton(
                                 onClick = { viewModel.disconnect() },
                                 modifier = Modifier.testTag("remote_disconnect_btn")
@@ -383,7 +379,7 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                                 Text(stringResource(R.string.remote_disconnect))
                             }
                         }
-                        is ConnectionState.Connecting -> {
+                        connectionState is ConnectionState.Connecting || pendingConnectActive -> {
                             OutlinedButton(
                                 onClick = { viewModel.cancelConnect() },
                                 modifier = Modifier.testTag("remote_cancel_btn")
@@ -392,26 +388,17 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                             }
                         }
                         else -> {
-                            if (pendingConnectActive) {
-                                OutlinedButton(
-                                    onClick = { viewModel.cancelConnect() },
-                                    modifier = Modifier.testTag("remote_cancel_btn")
-                                ) {
-                                    Text(stringResource(R.string.remote_btn_cancel))
-                                }
-                            } else {
-                                val canConnect = when (readiness) {
-                                    is BluetoothReadiness.Ready -> selectedDevice != null && hasBtPerm
-                                    is BluetoothReadiness.BluetoothDisabled -> offlineTargetName != null && hasBtPerm
-                                    else -> false
-                                }
-                                Button(
-                                    onClick = { viewModel.onConnectClicked() },
-                                    enabled = canConnect,
-                                    modifier = Modifier.testTag("remote_connect_btn")
-                                ) {
-                                    Text(stringResource(R.string.remote_connect))
-                                }
+                            val canConnect = when (readiness) {
+                                is BluetoothReadiness.Ready -> selectedDevice != null && hasBtPerm
+                                is BluetoothReadiness.BluetoothDisabled -> offlineTargetName != null && hasBtPerm
+                                else -> false
+                            }
+                            Button(
+                                onClick = { viewModel.onConnectClicked() },
+                                enabled = canConnect,
+                                modifier = Modifier.testTag("remote_connect_btn")
+                            ) {
+                                Text(stringResource(R.string.remote_connect))
                             }
                         }
                     }

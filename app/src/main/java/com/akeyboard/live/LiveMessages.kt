@@ -39,42 +39,6 @@ data class AutomaticActivityDetectionConfig(
 )
 
 @Serializable
-data class RealtimeAudioEnvelope(
-    val realtimeInput: RealtimeAudioInput
-)
-
-@Serializable
-data class RealtimeAudioInput(
-    val audio: RealtimeAudioBlob
-)
-
-@Serializable
-data class RealtimeAudioBlob(
-    val mimeType: String = "audio/pcm;rate=16000",
-    val data: String
-)
-
-@Serializable
-data class RealtimeActivityStartEnvelope(
-    val realtimeInput: RealtimeActivityStartInput = RealtimeActivityStartInput()
-)
-
-@Serializable
-data class RealtimeActivityStartInput(
-    val activityStart: EmptyObject = EmptyObject()
-)
-
-@Serializable
-data class RealtimeActivityEndEnvelope(
-    val realtimeInput: RealtimeActivityEndInput = RealtimeActivityEndInput()
-)
-
-@Serializable
-data class RealtimeActivityEndInput(
-    val activityEnd: EmptyObject = EmptyObject()
-)
-
-@Serializable
 class EmptyObject
 
 @Serializable

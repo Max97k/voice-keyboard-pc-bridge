@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.akeyboard.data
 
+import com.akeyboard.live.GeminiLiveClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -44,9 +45,12 @@ class ModelRegistryClient(
 ) {
     suspend fun fetchLiveModels(apiKey: String): Result<List<ModelInfo>> = withContext(Dispatchers.IO) {
         try {
-            val collected = mutableListOf<ModelInfo>()
+            val collected = LinkedHashMap<String, ModelInfo>()
+            val seenTokens = mutableSetOf<String>()
             var pageToken: String? = null
+            var pagesFetched = 0
             do {
+                pagesFetched++
                 val urlBuilder = "$baseUrl/v1beta/models".toHttpUrl().newBuilder()
                     .addQueryParameter("pageSize", "1000")
                 if (!pageToken.isNullOrBlank()) {
@@ -70,19 +74,27 @@ class ModelRegistryClient(
                             if (id.isNotBlank()) {
                                 val isTranscribe = id.contains("transcribe", ignoreCase = true) ||
                                     m.displayName.contains("transcribe", ignoreCase = true)
-                                collected += ModelInfo(
-                                    id = id,
-                                    displayName = m.displayName.ifBlank { id },
-                                    isTranscribeModel = isTranscribe
+                                collected.putIfAbsent(
+                                    id,
+                                    ModelInfo(
+                                        id = id,
+                                        displayName = m.displayName.ifBlank { id },
+                                        isTranscribeModel = isTranscribe
+                                    )
                                 )
                             }
                         }
                     }
-                    pageToken = parsed.nextPageToken
+                    val next = parsed.nextPageToken
+                    pageToken = if (next.isNullOrBlank() || !seenTokens.add(next) || pagesFetched >= MAX_PAGES) {
+                        null
+                    } else {
+                        next
+                    }
                 }
             } while (!pageToken.isNullOrBlank())
 
-            val sorted = collected.sortedWith(
+            val sorted = collected.values.sortedWith(
                 compareByDescending<ModelInfo> { it.isTranscribeModel }
                     .thenBy { it.id }
             )
@@ -96,11 +108,8 @@ class ModelRegistryClient(
         }
     }
 
-    private fun mapHttpError(code: Int, body: String): ModelRegistryException {
-        val isRegion = body.contains("location is not supported", ignoreCase = true) ||
-            body.contains("Regional restrictions", ignoreCase = true) ||
-            (body.contains("FAILED_PRECONDITION", ignoreCase = true) && body.contains("location", ignoreCase = true))
-        if (isRegion) {
+    internal fun mapHttpError(code: Int, body: String): ModelRegistryException {
+        if (GeminiLiveClient.isRegionRestrictedMessage(body)) {
             return ModelRegistryException.RegionNotSupported()
         }
         return when {
@@ -115,5 +124,6 @@ class ModelRegistryClient(
     companion object {
         const val DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com"
         private const val METHOD_BIDI = "bidiGenerateContent"
+        private const val MAX_PAGES = 20
     }
 }

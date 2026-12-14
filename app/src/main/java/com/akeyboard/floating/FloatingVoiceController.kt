@@ -74,6 +74,7 @@ class FloatingVoiceController(
     }
 
     fun copyRecent(item: RecentTranscriptItem) {
+        if (!_uiState.value.isExpanded) return
         val clean = VoiceDictationSession.sanitizeSingleLine(item.text).trim()
         if (clean.isEmpty()) return
         if (copyToClipboard(clean)) {
@@ -123,6 +124,7 @@ class FloatingVoiceController(
     }
 
     fun onSessionFinal(text: String) {
+        if (!_uiState.value.isExpanded) return
         val clean = VoiceDictationSession.sanitizeSingleLine(text).trim()
         if (clean.isEmpty()) {
             _uiState.update { it.copy(interimText = "") }
@@ -162,6 +164,7 @@ class FloatingVoiceController(
     }
 
     fun onSessionError(error: VoiceSessionError) {
+        if (!_uiState.value.isExpanded) return
         _uiState.update {
             it.copy(
                 interimText = "",

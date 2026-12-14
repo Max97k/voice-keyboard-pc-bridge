@@ -691,9 +691,9 @@ class RemoteDictationViewModel(
         }
 
         internal fun appendPendingUtterance(current: String, addition: String): String {
-            val cleanAddition = VoiceDictationSession.sanitizeSingleLine(addition)
-            if (cleanAddition.isEmpty()) return current
             val cleanCurrent = VoiceDictationSession.sanitizeSingleLine(current)
+            val cleanAddition = VoiceDictationSession.sanitizeSingleLine(addition)
+            if (cleanAddition.isEmpty()) return cleanCurrent
             return if (cleanCurrent.isEmpty()) cleanAddition else "$cleanCurrent $cleanAddition"
         }
 
