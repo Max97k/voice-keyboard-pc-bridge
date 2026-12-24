@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -115,12 +114,17 @@ fun HoldToSpeakMicButton(
                 .pointerInput(enabled, isFinalizing) {
                     if (!enabled || isFinalizing) return@pointerInput
                     awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false)
                         onHoldChanged(true)
                         try {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onMicPress()
-                            waitForUpOrCancellation()
+                            // Track the initial finger until release/cancel instead of aborting on minor bounds drift.
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pointer = event.changes.firstOrNull { it.id == down.id }
+                                if (pointer == null || !pointer.pressed) break
+                            }
                             onMicRelease()
                         } finally {
                             onHoldChanged(false)

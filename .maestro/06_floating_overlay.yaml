@@ -24,6 +24,14 @@ appId: com.max97k.akeyboard
 - assertVisible:
     id: "floating_collapse_btn"
 - assertVisible:
+    id: "floating_interim_text"
+- assertVisible:
+    id: "floating_mic_btn"
+- longPressOn:
+    id: "floating_mic_btn"
+- assertVisible:
+    id: "floating_interim_text"
+- assertVisible:
     id: "floating_mic_btn"
 - tapOn:
     id: "floating_collapse_btn"
