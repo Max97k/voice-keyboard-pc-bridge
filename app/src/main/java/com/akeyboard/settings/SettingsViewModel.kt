@@ -147,12 +147,12 @@ class SettingsViewModel(
                         return@fold
                     }
                 }
+                // Chat Live models answer instead of transcribing; only auto-pick transcribe ones.
                 val currentSelected = _uiState.value.settings.selectedModelId
-                if (models.isNotEmpty() && models.none { it.id == currentSelected }) {
-                    val preferred = models.firstOrNull {
-                        it.id == SettingsRepository.DEFAULT_MODEL_ID
-                    } ?: models.first()
-                    settingsRepository.setSelectedModelId(preferred.id)
+                if (models.none { it.id == currentSelected }) {
+                    val preferred = models.firstOrNull { it.id == SettingsRepository.DEFAULT_MODEL_ID }
+                        ?: models.firstOrNull { it.isTranscribeModel }
+                    if (preferred != null) settingsRepository.setSelectedModelId(preferred.id)
                 }
                 _uiState.update {
                     it.copy(
