@@ -17,8 +17,8 @@ android {
         applicationId = "com.max97k.akeyboard"
         minSdk = 31
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.7.3"
+        versionCode = 14
+        versionName = "0.7.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
