@@ -4,7 +4,9 @@ package com.akeyboard.audio
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
@@ -40,6 +42,7 @@ open class AudioCaptureManager(
     private var audioRecord: AudioRecord? = null
     private var audioRecordReleased: AtomicBoolean? = null
     private var captureJob: Job? = null
+    private var focusRequest: AudioFocusRequest? = null
     private val isStopping = AtomicBoolean(false)
 
     @SuppressLint("MissingPermission")
@@ -77,24 +80,28 @@ open class AudioCaptureManager(
             return AudioCaptureResult.Failed(AudioFailureReason.MIC_UNAVAILABLE)
         }
 
-        if (preferBuiltInMicProvider() && context != null) {
-            val audioMgr = context.getSystemService(AudioManager::class.java)
+        val audioMgr = context?.getSystemService(AudioManager::class.java)
+        if (preferBuiltInMicProvider() && audioMgr != null) {
             val builtIn = audioMgr
-                ?.getDevices(AudioManager.GET_DEVICES_INPUTS)
-                ?.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+                .getDevices(AudioManager.GET_DEVICES_INPUTS)
+                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
             if (builtIn != null) {
                 recorder.setPreferredDevice(builtIn)
             }
         }
 
+        val activeFocusRequest = requestTransientAudioFocus(audioMgr)
+
         try {
             recorder.startRecording()
         } catch (_: IllegalStateException) {
             DiagnosticLog.record("Audio", "start_failed", "start_recording_failed")
+            abandonAudioFocus(audioMgr, activeFocusRequest)
             recorder.release()
             return AudioCaptureResult.Failed(AudioFailureReason.MIC_UNAVAILABLE)
         } catch (_: SecurityException) {
             DiagnosticLog.record("Audio", "start_failed", "start_recording_security")
+            abandonAudioFocus(audioMgr, activeFocusRequest)
             recorder.release()
             return AudioCaptureResult.Failed(AudioFailureReason.NO_PERMISSION)
         }
@@ -108,6 +115,7 @@ open class AudioCaptureManager(
         synchronized(stateLock) {
             audioRecord = recorder
             audioRecordReleased = released
+            focusRequest = activeFocusRequest
             isStopping.set(false)
             captureJob = scope.launch(Dispatchers.IO) {
                 val readBuf = ByteArray(FRAME_BYTES)
@@ -135,6 +143,15 @@ open class AudioCaptureManager(
                         }
                     }
                     releaseOnce(recorder, released)
+                    val req = synchronized(stateLock) {
+                        if (focusRequest === activeFocusRequest) {
+                            focusRequest = null
+                            activeFocusRequest
+                        } else {
+                            null
+                        }
+                    }
+                    abandonAudioFocus(audioMgr, req)
                 }
             }
         }
@@ -146,23 +163,48 @@ open class AudioCaptureManager(
         val rec: AudioRecord?
         val rel: AtomicBoolean?
         val job: Job?
+        val req: AudioFocusRequest?
         synchronized(stateLock) {
             rec = audioRecord
             rel = audioRecordReleased
             job = captureJob
+            req = focusRequest
             audioRecord = null
             audioRecordReleased = null
             captureJob = null
+            focusRequest = null
         }
         runCatching {
             if (rec != null && rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                 rec.stop()
             }
         }
+        abandonAudioFocus(context?.getSystemService(AudioManager::class.java), req)
         job?.cancel()
         if (job == null && rec != null && rel != null) {
             releaseOnce(rec, rel)
         }
+    }
+
+    private fun requestTransientAudioFocus(audioMgr: AudioManager?): AudioFocusRequest? {
+        if (audioMgr == null) return null
+        return runCatching {
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setOnAudioFocusChangeListener {}
+                .build()
+            if (audioMgr.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) req else null
+        }.getOrNull()
+    }
+
+    private fun abandonAudioFocus(audioMgr: AudioManager?, req: AudioFocusRequest?) {
+        if (audioMgr == null || req == null) return
+        runCatching { audioMgr.abandonAudioFocusRequest(req) }
     }
 
     private fun releaseOnce(rec: AudioRecord, released: AtomicBoolean) {

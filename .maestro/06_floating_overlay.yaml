@@ -5,6 +5,10 @@ appId: com.max97k.akeyboard
     id: "disclosure_agree_btn"
 - tapOn:
     id: "disclosure_agree_btn"
+- assertNotVisible:
+    id: "settings_mic_status"
+- assertNotVisible:
+    id: "settings_overlay_status"
 - assertVisible:
     id: "settings_floating_toggle_switch"
 - tapOn:
@@ -17,6 +21,8 @@ appId: com.max97k.akeyboard
     id: "floating_panel_root"
 - assertVisible:
     id: "floating_status_text"
+- assertVisible:
+    id: "floating_tap_mode_btn"
 - assertVisible:
     id: "floating_pc_remote_btn"
 - assertVisible:

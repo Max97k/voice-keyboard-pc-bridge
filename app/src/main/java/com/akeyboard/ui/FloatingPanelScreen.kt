@@ -63,7 +63,8 @@ fun FloatingPanelScreen(
     onClearRecent: () -> Unit,
     onOpenPcRemote: () -> Unit,
     onOpenSettings: () -> Unit,
-    onCollapse: () -> Unit
+    onCollapse: () -> Unit,
+    onToggleTapToTalk: () -> Unit = {}
 ) {
     val state by uiStateFlow.collectAsState()
     val safeInsets = WindowInsets.navigationBars
@@ -97,7 +98,8 @@ fun FloatingPanelScreen(
                         state = state,
                         onOpenPcRemote = onOpenPcRemote,
                         onOpenSettings = onOpenSettings,
-                        onCollapse = onCollapse
+                        onCollapse = onCollapse,
+                        onToggleTapToTalk = onToggleTapToTalk
                     )
 
                     // Reserve a fixed 3-line preview box so interim text updates never resize the WRAP_CONTENT overlay window or shift the mic button.
@@ -215,6 +217,7 @@ fun FloatingPanelScreen(
                             testTagName = "floating_mic_btn",
                             onMicPress = onMicPress,
                             onMicRelease = onMicRelease,
+                            tapToToggle = state.tapToTalkEnabled,
                             buttonSize = 76.dp,
                             iconSize = 32.dp
                         )
@@ -230,7 +233,8 @@ private fun FloatingStatusBar(
     state: FloatingUiState,
     onOpenPcRemote: () -> Unit,
     onOpenSettings: () -> Unit,
-    onCollapse: () -> Unit
+    onCollapse: () -> Unit,
+    onToggleTapToTalk: () -> Unit
 ) {
     val activeError = state.error
     val statusText = when {
@@ -248,9 +252,12 @@ private fun FloatingStatusBar(
                 VoiceSessionError.GENERIC -> stringResource(R.string.err_generic)
             }
         }
-        state.phase == VoiceSessionPhase.RECORDING -> stringResource(R.string.listening)
+        state.phase == VoiceSessionPhase.RECORDING -> stringResource(
+            if (state.tapToTalkEnabled) R.string.tap_to_stop else R.string.listening
+        )
         state.phase == VoiceSessionPhase.FINALIZING -> stringResource(R.string.finalizing)
         state.copiedNoticeVisible -> stringResource(R.string.floating_copied_status)
+        state.tapToTalkEnabled -> stringResource(R.string.tap_to_speak)
         else -> stringResource(R.string.hold_to_speak)
     }
 
@@ -289,6 +296,25 @@ private fun FloatingStatusBar(
                     }
                 )
         )
+
+        TextButton(
+            onClick = onToggleTapToTalk,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+            modifier = Modifier
+                .height(32.dp)
+                .testTag("floating_tap_mode_btn")
+        ) {
+            Text(
+                text = stringResource(R.string.mic_mode_tap),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (state.tapToTalkEnabled) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1
+            )
+        }
 
         IconButton(
             onClick = onOpenPcRemote,

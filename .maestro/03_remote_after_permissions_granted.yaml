@@ -19,6 +19,14 @@ appId: com.max97k.akeyboard
 - assertVisible:
     id: "remote_connection_status"
 - assertVisible:
+    id: "remote_tap_to_talk_chip"
+- tapOn:
+    id: "remote_tap_to_talk_chip"
+- assertVisible:
+    id: "remote_tap_to_talk_chip"
+- tapOn:
+    id: "remote_tap_to_talk_chip"
+- assertVisible:
     id: "remote_windows_ime_tip"
 - assertVisible:
     id: "remote_pc_bridge_guide_btn"

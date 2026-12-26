@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,7 @@ fun HoldToSpeakMicButton(
     onMicRelease: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    tapToToggle: Boolean = false,
     buttonSize: Dp = 84.dp,
     iconSize: Dp = 34.dp,
     onHoldChanged: (Boolean) -> Unit = {}
@@ -111,21 +113,27 @@ fun HoldToSpeakMicButton(
                 .background(micBg)
                 .testTag(testTagName)
                 .semantics { contentDescription = contentDescriptionText }
-                .pointerInput(enabled, isFinalizing) {
+                .pointerInput(enabled, isFinalizing, tapToToggle, isRecording) {
                     if (!enabled || isFinalizing) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         onHoldChanged(true)
                         try {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onMicPress()
+                            if (!tapToToggle) {
+                                onMicPress()
+                            }
                             // Track the initial finger until release/cancel instead of aborting on minor bounds drift.
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val pointer = event.changes.firstOrNull { it.id == down.id }
                                 if (pointer == null || !pointer.pressed) break
                             }
-                            onMicRelease()
+                            if (tapToToggle) {
+                                if (isRecording) onMicRelease() else onMicPress()
+                            } else {
+                                onMicRelease()
+                            }
                         } finally {
                             onHoldChanged(false)
                         }
@@ -137,6 +145,13 @@ fun HoldToSpeakMicButton(
                     color = micFg,
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(32.dp)
+                )
+            } else if (tapToToggle && isRecording) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(micFg)
                 )
             } else {
                 Icon(

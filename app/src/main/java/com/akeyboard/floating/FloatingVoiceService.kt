@@ -38,10 +38,13 @@ import com.akeyboard.util.canDrawOverlays
 import com.akeyboard.util.copyTextToClipboard
 import com.akeyboard.util.hasPermission
 import com.akeyboard.util.isNetworkAvailable
+import com.akeyboard.util.observeDefaultNetworkChanges
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
 
@@ -56,6 +59,8 @@ class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
 
     private var foregroundStarted = false
     private var receiverRegistered = false
+    private var preferBuiltInMic = true
+    private var unregisterNetworkObserver: () -> Unit = {}
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -71,6 +76,11 @@ class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
         super.onCreate()
 
         val app = application as AKeyboardApp
+        val initialSettings = runCatching {
+            runBlocking { app.settingsRepository.settings.first() }
+        }.getOrNull()
+        preferBuiltInMic = initialSettings?.remotePreferBuiltInMic ?: true
+
         liveClient = GeminiLiveClient(
             okHttpClient = app.okHttpClient,
             onUsageReported = app::recordUsage
@@ -79,7 +89,10 @@ class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
         lateinit var controllerRef: FloatingVoiceController
         dictationSession = VoiceDictationSession(
             scope = lifecycleScope,
-            audioManager = AudioCaptureManager(),
+            audioManager = AudioCaptureManager(
+                context = app,
+                preferBuiltInMicProvider = { preferBuiltInMic }
+            ),
             liveClient = liveClient,
             apiKeyStore = app.apiKeyStore,
             settingsRepository = app.settingsRepository,
@@ -110,6 +123,7 @@ class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
                 }
             }
         )
+        controller.setTapToTalkEnabled(initialSettings?.tapToTalkEnabled ?: false)
         controllerRef = controller
 
         overlayWindow = FloatingOverlayWindow(
@@ -128,7 +142,14 @@ class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
                     onClearRecent = controller::clearRecent,
                     onOpenPcRemote = ::openPcRemote,
                     onOpenSettings = ::openSettings,
-                    onCollapse = controller::collapse
+                    onCollapse = controller::collapse,
+                    onToggleTapToTalk = {
+                        val next = !controller.uiState.value.tapToTalkEnabled
+                        controller.setTapToTalkEnabled(next)
+                        lifecycleScope.launch {
+                            app.settingsRepository.setTapToTalkEnabled(next)
+                        }
+                    }
                 )
             },
             dismissContent = { armedFlow ->
@@ -143,8 +164,30 @@ class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
                 if (!busy && state.error == null) {
                     controller.collapse()
                 }
-            }
+            },
+            initialBubbleOnRight = initialSettings?.floatingBubbleOnRight ?: true,
+            initialBubbleYFraction = initialSettings?.floatingBubbleYFraction
+                ?: com.akeyboard.data.SettingsRepository.DEFAULT_BUBBLE_Y_FRACTION,
+            onBubblePositionSaved = { onRight, yFraction ->
+                lifecycleScope.launch {
+                    app.settingsRepository.setFloatingBubblePosition(onRight, yFraction)
+                }
+            },
+            onAttachFailed = ::stopServiceGracefully
         )
+
+        lifecycleScope.launch {
+            app.settingsRepository.settings.collect { settings ->
+                preferBuiltInMic = settings.remotePreferBuiltInMic
+                controller.setTapToTalkEnabled(settings.tapToTalkEnabled)
+            }
+        }
+
+        unregisterNetworkObserver = observeDefaultNetworkChanges {
+            if (controller.uiState.value.isExpanded) {
+                dictationSession.onNetworkChanged()
+            }
+        }
 
         ContextCompat.registerReceiver(
             this,
@@ -197,6 +240,7 @@ class FloatingVoiceService : LifecycleService(), SavedStateRegistryOwner {
 
     override fun onDestroy() {
         _isRunning.value = false
+        unregisterNetworkObserver()
         if (receiverRegistered) {
             runCatching { unregisterReceiver(screenOffReceiver) }
             receiverRegistered = false

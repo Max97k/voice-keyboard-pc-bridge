@@ -524,4 +524,156 @@ class GeminiLiveClientTest {
         assertEquals(1, openCount.get())
         assertEquals(listOf(LiveEvent.Ready), collected)
     }
+
+    @Test
+    fun coldConnectDrainsBufferedAudioAfterFinishUtterance() = runBlocking {
+        val receivedFrames = CopyOnWriteArrayList<String>()
+        val gotActivityEnd = CompletableDeferred<Unit>()
+        server.enqueue(
+            MockResponse.Builder()
+                .webSocketUpgrade(object : WebSocketListener() {
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        receivedFrames += text
+                        if (text.contains("\"setup\"")) {
+                            Thread {
+                                Thread.sleep(200)
+                                webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
+                            }.start()
+                        } else if (text.contains("activityEnd")) {
+                            gotActivityEnd.complete(Unit)
+                            webSocket.send(
+                                "{\"serverContent\":{\"inputTranscription\":{\"text\":\"buffered ok\"},\"turnComplete\":true}}".encodeUtf8()
+                            )
+                        }
+                    }
+
+                    override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                        webSocket.close(code, reason)
+                    }
+                })
+                .build()
+        )
+
+        val wsUrl = "ws://${server.hostName}:${server.port}/ws"
+        val okHttp = OkHttpClient()
+        val client = GeminiLiveClient(
+            okHttpClient = okHttp,
+            baseWsUrl = wsUrl,
+            base64Encoder = { Base64.getEncoder().encodeToString(it) }
+        )
+
+        withTimeout(5_000) {
+            val audio = Channel<ByteArray>(capacity = 4)
+            audio.send(ByteArray(16) { 7 })
+            audio.send(ByteArray(16) { 8 })
+            audio.close()
+
+            client.startUtterance(this, "secret-key", "gemini-3.5-transcribe-live", audio)
+            // Release immediately while setup is still pending (like the real 5G switch case).
+            val sentEnd = client.finishUtterance(this)
+            assertTrue(sentEnd)
+            gotActivityEnd.await()
+            client.close()
+        }
+        okHttp.dispatcher.executorService.shutdown()
+        okHttp.connectionPool.evictAll()
+
+        val audioFrameCount = receivedFrames.count { it.contains("\"audio\"") }
+        assertEquals(2, audioFrameCount)
+        assertTrue(receivedFrames.any { it.contains("activityStart") })
+        assertTrue(receivedFrames.any { it.contains("activityEnd") })
+    }
+
+    @Test
+    fun zeroFrameUtteranceSkipsActivityStartAndEndAndKeepsWarmConnection() = runBlocking {
+        val receivedFrames = CopyOnWriteArrayList<String>()
+        server.enqueue(
+            MockResponse.Builder()
+                .webSocketUpgrade(object : WebSocketListener() {
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        receivedFrames += text
+                        if (text.contains("\"setup\"")) {
+                            webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
+                        }
+                    }
+
+                    override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                        webSocket.close(code, reason)
+                    }
+                })
+                .build()
+        )
+
+        val wsUrl = "ws://${server.hostName}:${server.port}/ws"
+        val okHttp = OkHttpClient()
+        val client = GeminiLiveClient(
+            okHttpClient = okHttp,
+            baseWsUrl = wsUrl,
+            base64Encoder = { Base64.getEncoder().encodeToString(it) }
+        )
+
+        withTimeout(5_000) {
+            client.warmUp(this, "secret-key", "gemini-3.5-transcribe-live")
+            delay(150)
+            val emptyAudio = Channel<ByteArray>(capacity = 1)
+            emptyAudio.close()
+
+            client.startUtterance(this, "secret-key", "gemini-3.5-transcribe-live", emptyAudio)
+            val sentEnd = client.finishUtterance(this)
+            assertFalse(sentEnd)
+            assertTrue(client.isWarmFor("secret-key", "gemini-3.5-transcribe-live"))
+            client.close()
+        }
+        okHttp.dispatcher.executorService.shutdown()
+        okHttp.connectionPool.evictAll()
+
+        assertFalse(receivedFrames.any { it.contains("activityStart") })
+        assertFalse(receivedFrames.any { it.contains("activityEnd") })
+    }
+
+    @Test
+    fun setupTimeoutEmitsFailedNetworkEvent() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .webSocketUpgrade(object : WebSocketListener() {
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        // Never reply with setupComplete.
+                    }
+
+                    override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                        webSocket.close(code, reason)
+                    }
+                })
+                .build()
+        )
+
+        val wsUrl = "ws://${server.hostName}:${server.port}/ws"
+        val okHttp = OkHttpClient()
+        val client = GeminiLiveClient(
+            okHttpClient = okHttp,
+            baseWsUrl = wsUrl,
+            base64Encoder = { Base64.getEncoder().encodeToString(it) },
+            setupTimeoutMs = 150L
+        )
+
+        val collected = mutableListOf<LiveEvent>()
+        withTimeout(5_000) {
+            val collectJob = launch(start = CoroutineStart.UNDISPATCHED) {
+                client.events.take(1).toList(collected)
+            }
+            val audio = Channel<ByteArray>(capacity = 2)
+            audio.send(ByteArray(16) { 1 })
+            audio.close()
+
+            client.startUtterance(this, "secret-key", "gemini-3.5-transcribe-live", audio)
+            collectJob.join()
+            client.close()
+        }
+        okHttp.dispatcher.executorService.shutdown()
+        okHttp.connectionPool.evictAll()
+
+        assertEquals(1, collected.size)
+        assertTrue(collected.first() is LiveEvent.Failed)
+        assertTrue((collected.first() as LiveEvent.Failed).error is LiveError.Network)
+    }
 }

@@ -26,6 +26,7 @@ import com.akeyboard.live.VoiceSessionError
 import com.akeyboard.live.VoiceSessionPhase
 import com.akeyboard.util.hasPermission
 import com.akeyboard.util.isNetworkAvailable
+import com.akeyboard.util.observeDefaultNetworkChanges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -36,6 +37,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 sealed interface DictationState {
@@ -85,6 +88,12 @@ class RemoteDictationViewModel(
 
     private val _preferBuiltInMic = MutableStateFlow(true)
     val preferBuiltInMic: StateFlow<Boolean> = _preferBuiltInMic.asStateFlow()
+
+    private val _tapToTalkEnabled = MutableStateFlow(false)
+    val tapToTalkEnabled: StateFlow<Boolean> = _tapToTalkEnabled.asStateFlow()
+
+    private val _showPcGuideCard = MutableStateFlow(true)
+    val showPcGuideCard: StateFlow<Boolean> = _showPcGuideCard.asStateFlow()
 
     private val audioManager = AudioCaptureManager(
         context = app,
@@ -146,6 +155,12 @@ class RemoteDictationViewModel(
     private var pendingConnect: PendingConnect? = null
     private var btEnableWaitJob: Job? = null
     private var resendJob: Job? = null
+    private var autoReconnectJob: Job? = null
+    private var pendingRestored = false
+    private var wasConnectedThisSession = false
+    private var userInitiatedDisconnect = false
+    private val sendMutex = Mutex()
+    private val unregisterNetworkObserver: () -> Unit
 
     private val session = VoiceDictationSession(
         scope = viewModelScope,
@@ -172,11 +187,25 @@ class RemoteDictationViewModel(
     )
 
     init {
+        bridgeClient.onUnexpectedDisconnect = {
+            scheduleAutoReconnect()
+        }
+        unregisterNetworkObserver = app.observeDefaultNetworkChanges {
+            session.onNetworkChanged()
+        }
         viewModelScope.launch {
             app.settingsRepository.settings.collect { settings ->
                 _preferBuiltInMic.value = settings.remotePreferBuiltInMic
+                _tapToTalkEnabled.value = settings.tapToTalkEnabled
+                _showPcGuideCard.value = !settings.pcGuideDismissed
                 lastRemoteAddress = settings.lastRemoteDeviceAddress
                 lastRemoteName = settings.lastRemoteDeviceName
+                if (!pendingRestored) {
+                    pendingRestored = true
+                    if (_pendingResendText.value.isEmpty() && settings.pendingRemoteText.isNotEmpty()) {
+                        _pendingResendText.value = settings.pendingRemoteText
+                    }
+                }
                 updateDeviceSelection(_readiness.value)
             }
         }
@@ -231,6 +260,17 @@ class RemoteDictationViewModel(
         }
 
         reconcilePendingConnect(currentReadiness)
+
+        if (shouldAutoReconnect(
+                wasConnectedThisSession = wasConnectedThisSession,
+                userInitiatedDisconnect = userInitiatedDisconnect,
+                isDisconnected = connectionState.value is ConnectionState.Disconnected,
+                isReady = currentReadiness is BluetoothReadiness.Ready,
+                hasTargetDevice = _selectedDevice.value != null || lastRemoteAddress != null
+            )
+        ) {
+            scheduleAutoReconnect()
+        }
     }
 
     fun refreshBondedDevices() {
@@ -307,11 +347,17 @@ class RemoteDictationViewModel(
     }
 
     fun cancelConnect() {
+        userInitiatedDisconnect = true
+        autoReconnectJob?.cancel()
+        autoReconnectJob = null
         clearPendingConnect()
         bridgeClient.cancelConnect()
     }
 
     fun disconnect() {
+        userInitiatedDisconnect = true
+        autoReconnectJob?.cancel()
+        autoReconnectJob = null
         clearPendingConnect()
         bridgeClient.disconnect()
     }
@@ -320,6 +366,20 @@ class RemoteDictationViewModel(
         _preferBuiltInMic.value = preferBuiltIn
         viewModelScope.launch {
             app.settingsRepository.setRemotePreferBuiltInMic(preferBuiltIn)
+        }
+    }
+
+    fun setTapToTalkEnabled(enabled: Boolean) {
+        _tapToTalkEnabled.value = enabled
+        viewModelScope.launch {
+            app.settingsRepository.setTapToTalkEnabled(enabled)
+        }
+    }
+
+    fun dismissPcGuide() {
+        _showPcGuideCard.value = false
+        viewModelScope.launch {
+            app.settingsRepository.setPcGuideDismissed(true)
         }
     }
 
@@ -337,7 +397,9 @@ class RemoteDictationViewModel(
         _deliveryError.value = null
         _connectNotice.value = null
         viewModelScope.launch {
-            val result = bridgeClient.sendCommand(BridgeCommand.key(key))
+            val result = sendMutex.withLock {
+                bridgeClient.sendCommand(BridgeCommand.key(key))
+            }
             result.onFailure { err ->
                 _deliveryError.value = mapDeliveryError(err)
             }
@@ -353,12 +415,14 @@ class RemoteDictationViewModel(
         _connectNotice.value = null
         resendJob = viewModelScope.launch {
             var remaining = sanitized
-            val result = sendChunksLoop(
-                readRemaining = { remaining },
-                onChunkAcked = { chunk ->
-                    remaining = trimAcknowledgedPrefix(remaining, chunk)
-                }
-            )
+            val result = sendMutex.withLock {
+                sendChunksLoop(
+                    readRemaining = { remaining },
+                    onChunkAcked = { chunk ->
+                        remaining = trimAcknowledgedPrefix(remaining, chunk)
+                    }
+                )
+            }
             if (result.error != null) {
                 _deliveryError.value = mapDeliveryError(result.error)
             }
@@ -372,12 +436,14 @@ class RemoteDictationViewModel(
         _deliveryError.value = null
         _connectNotice.value = null
         resendJob = viewModelScope.launch {
-            val result = sendChunksLoop(
-                readRemaining = { _pendingResendText.value },
-                onChunkAcked = { chunk ->
-                    _pendingResendText.value = trimAcknowledgedPrefix(_pendingResendText.value, chunk)
-                }
-            )
+            val result = sendMutex.withLock {
+                sendChunksLoop(
+                    readRemaining = { _pendingResendText.value },
+                    onChunkAcked = { chunk ->
+                        updatePendingText(trimAcknowledgedPrefix(_pendingResendText.value, chunk))
+                    }
+                )
+            }
             if (result.sentText.isNotEmpty()) {
                 recordRecentTranscript(result.sentText)
             }
@@ -389,7 +455,7 @@ class RemoteDictationViewModel(
 
     fun clearPending() {
         resendJob?.cancel()
-        _pendingResendText.value = ""
+        updatePendingText("")
         _deliveryError.value = null
     }
 
@@ -402,12 +468,14 @@ class RemoteDictationViewModel(
         _connectNotice.value = null
         resendJob = viewModelScope.launch {
             var remaining = sanitized
-            val result = sendChunksLoop(
-                readRemaining = { remaining },
-                onChunkAcked = { chunk ->
-                    remaining = trimAcknowledgedPrefix(remaining, chunk)
-                }
-            )
+            val result = sendMutex.withLock {
+                sendChunksLoop(
+                    readRemaining = { remaining },
+                    onChunkAcked = { chunk ->
+                        remaining = trimAcknowledgedPrefix(remaining, chunk)
+                    }
+                )
+            }
             if (result.error != null) {
                 _deliveryError.value = mapDeliveryError(result.error)
             }
@@ -420,12 +488,47 @@ class RemoteDictationViewModel(
 
     @SuppressLint("MissingPermission")
     private fun connectToDevice(device: BluetoothDevice) {
+        userInitiatedDisconnect = false
+        autoReconnectJob?.cancel()
+        autoReconnectJob = null
         val name = safeDeviceName(device)
         lastRemoteAddress = device.address
         lastRemoteName = name
         viewModelScope.launch {
             app.settingsRepository.setLastRemoteDevice(device.address, name)
-            bridgeClient.connect(device)
+            val result = bridgeClient.connect(device)
+            if (result.isSuccess) {
+                wasConnectedThisSession = true
+                dismissPcGuide()
+            }
+        }
+    }
+
+    private fun scheduleAutoReconnect() {
+        if (userInitiatedDisconnect || !wasConnectedThisSession) return
+        if (autoReconnectJob?.isActive == true) return
+        autoReconnectJob = viewModelScope.launch {
+            for (delayMs in AUTO_RECONNECT_DELAYS_MS) {
+                delay(delayMs)
+                if (userInitiatedDisconnect) return@launch
+                if (connectionState.value is ConnectionState.Connected ||
+                    connectionState.value is ConnectionState.Connecting
+                ) {
+                    return@launch
+                }
+                val currentReadiness = bridgeClient.readiness()
+                if (currentReadiness !is BluetoothReadiness.Ready) return@launch
+                val target = _selectedDevice.value
+                    ?: currentReadiness.devices.firstOrNull { it.address == lastRemoteAddress }
+                    ?: currentReadiness.devices.firstOrNull()
+                    ?: return@launch
+                val result = bridgeClient.connect(target)
+                if (result.isSuccess) {
+                    wasConnectedThisSession = true
+                    dismissPcGuide()
+                    return@launch
+                }
+            }
         }
     }
 
@@ -520,12 +623,14 @@ class RemoteDictationViewModel(
 
         viewModelScope.launch {
             var remaining = sanitized
-            val result = sendChunksLoop(
-                readRemaining = { remaining },
-                onChunkAcked = { chunk ->
-                    remaining = trimAcknowledgedPrefix(remaining, chunk)
-                }
-            )
+            val result = sendMutex.withLock {
+                sendChunksLoop(
+                    readRemaining = { remaining },
+                    onChunkAcked = { chunk ->
+                        remaining = trimAcknowledgedPrefix(remaining, chunk)
+                    }
+                )
+            }
             if (result.sentText.isNotEmpty()) {
                 recordRecentTranscript(result.sentText)
             }
@@ -582,7 +687,14 @@ class RemoteDictationViewModel(
     }
 
     private fun appendPendingText(text: String) {
-        _pendingResendText.value = appendPendingUtterance(_pendingResendText.value, text)
+        updatePendingText(appendPendingUtterance(_pendingResendText.value, text))
+    }
+
+    private fun updatePendingText(text: String) {
+        _pendingResendText.value = text
+        viewModelScope.launch {
+            app.settingsRepository.setPendingRemoteText(text)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -595,7 +707,9 @@ class RemoteDictationViewModel(
     }
 
     override fun onCleared() {
+        unregisterNetworkObserver()
         btEnableWaitJob?.cancel()
+        autoReconnectJob?.cancel()
         resendJob?.cancel()
         bridgeClient.stopMonitoring()
         session.close()
@@ -615,6 +729,20 @@ class RemoteDictationViewModel(
         const val BT_ENABLE_WAIT_TIMEOUT_MS = 5_000L
         const val MAX_RESEND_CHUNK_BYTES = 16_384
         const val MAX_RECENT_TRANSCRIPTS = SHARED_MAX_RECENT_TRANSCRIPTS
+        private val AUTO_RECONNECT_DELAYS_MS = listOf(500L, 1_500L, 3_000L)
+
+        internal fun shouldAutoReconnect(
+            wasConnectedThisSession: Boolean,
+            userInitiatedDisconnect: Boolean,
+            isDisconnected: Boolean,
+            isReady: Boolean,
+            hasTargetDevice: Boolean
+        ): Boolean =
+            wasConnectedThisSession &&
+                !userInitiatedDisconnect &&
+                isDisconnected &&
+                isReady &&
+                hasTargetDevice
 
         fun shouldKeepScreenOn(
             isMicHeld: Boolean,

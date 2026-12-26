@@ -17,7 +17,8 @@ data class FloatingUiState(
     val interimText: String = "",
     val recentTranscripts: List<RecentTranscriptItem> = emptyList(),
     val copiedNoticeVisible: Boolean = false,
-    val error: FloatingError? = null
+    val error: FloatingError? = null,
+    val tapToTalkEnabled: Boolean = false
 ) {
     val keepScreenOn: Boolean
         get() = isExpanded && (phase == VoiceSessionPhase.RECORDING || phase == VoiceSessionPhase.FINALIZING)

@@ -16,6 +16,10 @@ appId: com.max97k.akeyboard
     direction: DOWN
 - assertVisible:
     id: "settings_usage_summary_card"
+- assertNotVisible:
+    id: "settings_usage_empty"
+- tapOn:
+    id: "settings_usage_details_toggle"
 - scrollUntilVisible:
     element:
       id: "settings_usage_empty"

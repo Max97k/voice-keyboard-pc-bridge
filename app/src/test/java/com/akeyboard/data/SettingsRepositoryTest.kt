@@ -111,4 +111,45 @@ class SettingsRepositoryTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun `tapToTalk, pendingRemoteText, and bubble position persist with safe clamping`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(
+            storage = OkioStorage(
+                fileSystem = FileSystem.SYSTEM,
+                serializer = PreferencesSerializer
+            ) {
+                File(tempFolder.root, "ux_settings.preferences_pb").toOkioPath()
+            },
+            scope = scope
+        )
+        val repo = SettingsRepository(dataStore)
+        try {
+            val initial = repo.settings.first()
+            assertFalse(initial.tapToTalkEnabled)
+            assertEquals("", initial.pendingRemoteText)
+            assertTrue(initial.floatingBubbleOnRight)
+            assertEquals(SettingsRepository.DEFAULT_BUBBLE_Y_FRACTION, initial.floatingBubbleYFraction, 0.001f)
+
+            repo.setTapToTalkEnabled(true)
+            repo.setPendingRemoteText("queued text")
+            repo.setFloatingBubblePosition(onRight = false, yFraction = 1.4f)
+
+            val updated = repo.settings.first()
+            assertTrue(updated.tapToTalkEnabled)
+            assertEquals("queued text", updated.pendingRemoteText)
+            assertFalse(updated.floatingBubbleOnRight)
+            assertEquals(1.0f, updated.floatingBubbleYFraction, 0.001f)
+
+            repo.setPendingRemoteText("")
+            assertEquals("", repo.settings.first().pendingRemoteText)
+
+            assertFalse(repo.settings.first().pcGuideDismissed)
+            repo.setPcGuideDismissed(true)
+            assertTrue(repo.settings.first().pcGuideDismissed)
+        } finally {
+            scope.cancel()
+        }
+    }
 }

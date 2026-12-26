@@ -2,6 +2,8 @@ appId: com.max97k.akeyboard
 ---
 - launchApp:
     clearState: true
+    permissions:
+      all: deny
 - assertVisible:
     id: "disclosure_agree_btn"
 - tapOn:
@@ -38,10 +40,24 @@ appId: com.max97k.akeyboard
     id: "settings_non_transcribe_hint"
 - scrollUntilVisible:
     element:
-      id: "settings_check_update_btn"
+      id: "settings_mic_builtin_chip"
+    direction: DOWN
+- tapOn:
+    id: "settings_mic_system_chip"
+- tapOn:
+    id: "settings_mic_builtin_chip"
+- scrollUntilVisible:
+    element:
+      id: "settings_about_toggle"
     direction: DOWN
 - assertVisible:
     id: "settings_version_label"
+- tapOn:
+    id: "settings_about_toggle"
+- scrollUntilVisible:
+    element:
+      id: "settings_check_update_btn"
+    direction: DOWN
 - assertVisible:
     id: "settings_check_update_btn"
 - assertVisible:

@@ -54,13 +54,11 @@
     <string name="key_cleared_status">Kunci API dihapus.</string>
     <string name="key_storage_error">Gagal menyimpan kunci API dengan aman di perangkat ini. Silakan coba lagi.</string>
 
-    <string name="section_model">3. Model Transkripsi Langsung</string>
     <string name="model_label">Model Terpilih</string>
     <string name="no_models_loaded">Validasi kunci API Anda untuk memuat model yang tersedia.</string>
     <string name="model_badge_transcribe">[Transkripsi]</string>
     <string name="model_badge_live">[Live]</string>
 
-    <string name="section_transcription">4. Bahasa &amp; Transkripsi</string>
     <string name="lang_label">Bahasa Transkripsi</string>
     <string name="lang_zh_tw">Mandarin Tradisional (zh-TW)</string>
     <string name="lang_zh_tw_en">Mandarin Tradisional + Inggris</string>
@@ -149,7 +147,6 @@
     <string name="usage_reset_cancel">Batal</string>
     <string name="usage_disclaimer">Hanya mencatat penggunaan token yang dilaporkan ke perangkat ini oleh AKeyboard (tidak termasuk perangkat lain atau web dan mungkin sedikit berbeda dari tagihan).</string>
 
-    <string name="section_app_update">6. Pembaruan Aplikasi</string>
     <string name="app_version_label">Versi saat ini: %1$s (%2$d)</string>
     <string name="btn_check_update">Periksa pembaruan</string>
     <string name="cd_release_notes">Lihat catatan rilis di GitHub</string>
@@ -199,4 +196,16 @@
     <string name="floating_notif_title">AKeyboard Suara Mengambang</string>
     <string name="floating_notif_text">Mikrofon mengambang siap. Audio direkam hanya saat tombol mikrofon ditahan.</string>
     <string name="floating_notif_stop">Hentikan</string>
+    <string name="mic_mode_tap">Mode ketuk</string>
+    <string name="tap_to_speak">Ketuk untuk berbicara</string>
+    <string name="tap_to_stop">Mendengarkan… ketuk untuk berhenti</string>
+    <string name="btn_dismiss_tip">Mengerti</string>
+    <string name="cd_remote_help">Panduan pengaturan PC</string>
+    <string name="remote_help_dialog_title">Panduan PC</string>
+    <string name="section_voice_settings">Suara &amp; Pengenalan</string>
+    <string name="mic_source_label">Sumber mikrofon</string>
+    <string name="btn_manage">Kelola</string>
+    <string name="btn_hide">Sembunyikan</string>
+    <string name="usage_show_details">Detail</string>
+    <string name="section_about_diagnostics">Tentang &amp; Diagnostik</string>
 </resources>

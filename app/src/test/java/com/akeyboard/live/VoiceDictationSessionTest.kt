@@ -728,4 +728,67 @@ class VoiceDictationSessionTest {
             kotlinx.coroutines.delay(100)
         }
     }
+
+    @Test
+    fun `idle network failure does not trigger onError`() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .webSocketUpgrade(object : WebSocketListener() {
+                    override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
+                        serverSockets += webSocket
+                    }
+
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        if (text.contains("\"setup\"")) {
+                            webSocket.send("{\"setupComplete\":{}}".encodeUtf8())
+                            Thread {
+                                Thread.sleep(80)
+                                webSocket.cancel()
+                            }.start()
+                        }
+                    }
+                })
+                .build()
+        )
+
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(scope = scope) {
+            File(tempFolder.root, "idle_drop.preferences_pb")
+        }
+        val okHttpClient = OkHttpClient()
+        val liveClient = GeminiLiveClient(
+            okHttpClient = okHttpClient,
+            baseWsUrl = server.url("/ws").toString().replace("http://", "ws://"),
+            base64Encoder = { bytes -> Base64.getEncoder().encodeToString(bytes) }
+        )
+        val errors = CopyOnWriteArrayList<VoiceSessionError>()
+        val warmReached = CompletableDeferred<Unit>()
+        val session = VoiceDictationSession(
+            scope = scope,
+            audioManager = AudioCaptureManager(),
+            liveClient = liveClient,
+            apiKeyStore = ApiKeyStore(dataStore),
+            settingsRepository = SettingsRepository(dataStore),
+            hasMicPermission = { true },
+            isNetworkAvailable = { true },
+            onPhaseChanged = { if (it == VoiceSessionPhase.WARM) warmReached.complete(Unit) },
+            onInterim = {},
+            onFinal = {},
+            onFinishComposing = {},
+            onError = { errors += it },
+            loadApiKey = { "test-key" }
+        )
+
+        try {
+            session.warmUp()
+            withTimeout(3_000) { warmReached.await() }
+            kotlinx.coroutines.delay(250)
+            assertEquals(emptyList<VoiceSessionError>(), errors)
+        } finally {
+            session.close()
+            scope.cancel()
+            okHttpClient.dispatcher.executorService.shutdown()
+            okHttpClient.connectionPool.evictAll()
+        }
+    }
 }

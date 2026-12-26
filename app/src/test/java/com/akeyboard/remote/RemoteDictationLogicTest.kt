@@ -310,4 +310,62 @@ class RemoteDictationLogicTest {
         )
         assertEquals("hello", RemoteDictationViewModel.prepareClipboardTextForPc("\n\nhello\n\n"))
     }
+
+    @Test
+    fun shouldAutoReconnectRequiresPriorSessionNonUserDisconnectReadyAndTarget() {
+        assertTrue(
+            RemoteDictationViewModel.shouldAutoReconnect(
+                wasConnectedThisSession = true,
+                userInitiatedDisconnect = false,
+                isDisconnected = true,
+                isReady = true,
+                hasTargetDevice = true
+            )
+        )
+        assertFalse(
+            RemoteDictationViewModel.shouldAutoReconnect(
+                wasConnectedThisSession = false,
+                userInitiatedDisconnect = false,
+                isDisconnected = true,
+                isReady = true,
+                hasTargetDevice = true
+            )
+        )
+        assertFalse(
+            RemoteDictationViewModel.shouldAutoReconnect(
+                wasConnectedThisSession = true,
+                userInitiatedDisconnect = true,
+                isDisconnected = true,
+                isReady = true,
+                hasTargetDevice = true
+            )
+        )
+        assertFalse(
+            RemoteDictationViewModel.shouldAutoReconnect(
+                wasConnectedThisSession = true,
+                userInitiatedDisconnect = false,
+                isDisconnected = false,
+                isReady = true,
+                hasTargetDevice = true
+            )
+        )
+        assertFalse(
+            RemoteDictationViewModel.shouldAutoReconnect(
+                wasConnectedThisSession = true,
+                userInitiatedDisconnect = false,
+                isDisconnected = true,
+                isReady = false,
+                hasTargetDevice = true
+            )
+        )
+        assertFalse(
+            RemoteDictationViewModel.shouldAutoReconnect(
+                wasConnectedThisSession = true,
+                userInitiatedDisconnect = false,
+                isDisconnected = true,
+                isReady = true,
+                hasTargetDevice = false
+            )
+        )
+    }
 }

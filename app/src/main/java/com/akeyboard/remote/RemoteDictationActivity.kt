@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -149,7 +150,8 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
     val devices by viewModel.bondedDevices.collectAsState()
     val selectedDevice by viewModel.selectedDevice.collectAsState()
     val offlineTargetName by viewModel.offlineTargetName.collectAsState()
-    val preferBuiltInMic by viewModel.preferBuiltInMic.collectAsState()
+    val tapToTalkEnabled by viewModel.tapToTalkEnabled.collectAsState()
+    val showPcGuideCard by viewModel.showPcGuideCard.collectAsState()
     val pendingConnectActive by viewModel.pendingConnectActive.collectAsState()
 
     var isMicHeld by remember { mutableStateOf(false) }
@@ -226,6 +228,7 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
 
     var menuExpanded by remember { mutableStateOf(false) }
     var showNoBrowserHint by rememberSaveable { mutableStateOf(false) }
+    var showHelpDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
@@ -234,6 +237,15 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
             TopAppBar(
                 title = { Text(stringResource(R.string.remote_title)) },
                 actions = {
+                    IconButton(
+                        onClick = { showHelpDialog = true },
+                        modifier = Modifier.testTag("remote_help_btn")
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_info),
+                            contentDescription = stringResource(R.string.cd_remote_help)
+                        )
+                    }
                     IconButton(
                         onClick = {
                             context.startActivity(Intent(context, SettingsActivity::class.java))
@@ -404,88 +416,100 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                     }
                 }
 
-                FlowRow(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FilterChip(
-                        selected = preferBuiltInMic,
-                        onClick = { viewModel.setPreferBuiltInMic(true) },
-                        label = { Text(stringResource(R.string.remote_mic_built_in)) },
-                        modifier = Modifier.testTag("remote_mic_builtin_chip")
+                    Text(
+                        text = when {
+                            pendingConnectActive && connectionState !is ConnectionState.Connecting ->
+                                stringResource(R.string.remote_connecting)
+                            else -> when (val cs = connectionState) {
+                                ConnectionState.Disconnected -> stringResource(R.string.remote_status_disconnected)
+                                is ConnectionState.Connecting -> stringResource(R.string.remote_status_connecting, cs.deviceName)
+                                is ConnectionState.Connected -> stringResource(R.string.remote_status_connected, cs.deviceName)
+                                is ConnectionState.Error -> stringResource(R.string.remote_status_error, cs.message)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (connectionState is ConnectionState.Connected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("remote_connection_status")
                     )
                     FilterChip(
-                        selected = !preferBuiltInMic,
-                        onClick = { viewModel.setPreferBuiltInMic(false) },
-                        label = { Text(stringResource(R.string.remote_mic_system)) },
-                        modifier = Modifier.testTag("remote_mic_system_chip")
+                        selected = tapToTalkEnabled,
+                        onClick = { viewModel.setTapToTalkEnabled(!tapToTalkEnabled) },
+                        label = { Text(stringResource(R.string.mic_mode_tap)) },
+                        modifier = Modifier.testTag("remote_tap_to_talk_chip")
                     )
                 }
 
-                Text(
-                    text = when {
-                        pendingConnectActive && connectionState !is ConnectionState.Connecting ->
-                            stringResource(R.string.remote_connecting)
-                        else -> when (val cs = connectionState) {
-                            ConnectionState.Disconnected -> stringResource(R.string.remote_status_disconnected)
-                            is ConnectionState.Connecting -> stringResource(R.string.remote_status_connecting, cs.deviceName)
-                            is ConnectionState.Connected -> stringResource(R.string.remote_status_connected, cs.deviceName)
-                            is ConnectionState.Error -> stringResource(R.string.remote_status_error, cs.message)
-                        }
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (connectionState is ConnectionState.Connected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.testTag("remote_connection_status")
-                )
-
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("remote_windows_ime_tip")
-                ) {
-                    Column(
+                if (showPcGuideCard) {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .testTag("remote_windows_ime_tip")
                     ) {
-                        Text(
-                            text = stringResource(R.string.remote_windows_ime_tip),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.remote_pc_bridge_guide),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(
-                            onClick = {
-                                showNoBrowserHint = !context.openExternalUrl(PC_BRIDGE_SCRIPT_URL)
-                            },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
-                            modifier = Modifier.testTag("remote_pc_bridge_guide_btn")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.remote_btn_pc_bridge_code),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                        if (showNoBrowserHint) {
-                            Text(
-                                text = stringResource(R.string.remote_pc_bridge_no_browser),
+                                text = stringResource(R.string.remote_windows_ime_tip),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.testTag("remote_no_browser_hint")
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Text(
+                                text = stringResource(R.string.remote_pc_bridge_guide),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(0.dp)
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        showNoBrowserHint = !context.openExternalUrl(PC_BRIDGE_SCRIPT_URL)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
+                                    modifier = Modifier.testTag("remote_pc_bridge_guide_btn")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.remote_btn_pc_bridge_code),
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { viewModel.dismissPcGuide() },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    modifier = Modifier.testTag("remote_pc_guide_dismiss_btn")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.btn_dismiss_tip),
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                            if (showNoBrowserHint) {
+                                Text(
+                                    text = stringResource(R.string.remote_pc_bridge_no_browser),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.testTag("remote_no_browser_hint")
+                                )
+                            }
                         }
                     }
                 }
@@ -679,6 +703,7 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                         testTagName = "remote_mic_hold_btn",
                         onMicPress = viewModel::onMicPressed,
                         onMicRelease = viewModel::onMicReleased,
+                        tapToToggle = tapToTalkEnabled,
                         buttonSize = 88.dp,
                         iconSize = 36.dp,
                         onHoldChanged = { held -> isMicHeld = held }
@@ -702,6 +727,51 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                 }
             }
         }
+    }
+
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            modifier = Modifier
+                .semantics { testTagsAsResourceId = true }
+                .testTag("remote_help_dialog"),
+            title = { Text(stringResource(R.string.remote_help_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.remote_windows_ime_tip),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = stringResource(R.string.remote_pc_bridge_guide),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            showNoBrowserHint = !context.openExternalUrl(PC_BRIDGE_SCRIPT_URL)
+                        },
+                        modifier = Modifier.testTag("remote_help_github_btn")
+                    ) {
+                        Text(stringResource(R.string.remote_btn_pc_bridge_code))
+                    }
+                    if (showNoBrowserHint) {
+                        Text(
+                            text = stringResource(R.string.remote_pc_bridge_no_browser),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showHelpDialog = false },
+                    modifier = Modifier.testTag("remote_help_close_btn")
+                ) {
+                    Text(stringResource(R.string.oss_licenses_close))
+                }
+            }
+        )
     }
 }
 

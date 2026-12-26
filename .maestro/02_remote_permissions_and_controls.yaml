@@ -19,15 +19,31 @@ appId: com.max97k.akeyboard
 - assertVisible:
     id: "remote_connect_btn"
 - assertVisible:
-    id: "remote_mic_builtin_chip"
-- assertVisible:
-    id: "remote_mic_system_chip"
-- assertVisible:
     id: "remote_connection_status"
+- assertVisible:
+    id: "remote_tap_to_talk_chip"
 - assertVisible:
     id: "remote_windows_ime_tip"
 - assertVisible:
     id: "remote_pc_bridge_guide_btn"
+- assertVisible:
+    id: "remote_pc_guide_dismiss_btn"
+- tapOn:
+    id: "remote_pc_guide_dismiss_btn"
+- assertNotVisible:
+    id: "remote_windows_ime_tip"
+- assertVisible:
+    id: "remote_help_btn"
+- tapOn:
+    id: "remote_help_btn"
+- assertVisible:
+    id: "remote_help_dialog"
+- assertVisible:
+    id: "remote_help_github_btn"
+- tapOn:
+    id: "remote_help_close_btn"
+- assertNotVisible:
+    id: "remote_help_dialog"
 - assertVisible:
     id: "remote_preview_card"
 - assertNotVisible:
@@ -42,10 +58,6 @@ appId: com.max97k.akeyboard
     id: "remote_enter_btn"
 - assertVisible:
     id: "remote_open_settings_btn"
-- tapOn:
-    id: "remote_mic_system_chip"
-- tapOn:
-    id: "remote_mic_builtin_chip"
 - tapOn:
     id: "remote_open_settings_btn"
 - assertVisible:

@@ -121,6 +121,9 @@ internal class ConnectionUsageTracker(private val modelId: String) {
     }
 
     @Synchronized
+    fun hasOfficialUsage(): Boolean = hasReceivedOfficialUsage
+
+    @Synchronized
     fun buildFallbackDeltaIfNeeded(): UsageDelta? {
         if (hasReceivedOfficialUsage || hasEmittedFallback || audioBytesSent <= 0L || finalTranscriptChars <= 0) {
             return null
@@ -158,7 +161,9 @@ class GeminiLiveClient(
     },
     private val onUsageReported: (UsageDelta) -> Unit = {},
     private val drainTimeoutMs: Long = DEFAULT_DRAIN_TIMEOUT_MS,
-    private val drainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val drainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val setupTimeoutMs: Long = DEFAULT_SETUP_TIMEOUT_MS,
+    private val finalizeMaxTimeoutMs: Long = DEFAULT_FINALIZE_MAX_TIMEOUT_MS
 ) {
     private var webSocket: WebSocket? = null
     private var currentKey: String? = null
@@ -251,52 +256,143 @@ class GeminiLiveClient(
         isUtteranceActive = true
         hasSentActivityStart = false
 
+        val reusedExisting: Boolean
         val deferred = synchronized(this) {
             if (isWarmOrConnectingFor(apiKey, modelId, languageCodes, smartMode)) {
+                reusedExisting = true
                 setupCompleteDeferred!!
             } else {
+                reusedExisting = false
                 closeInternal(preserveUtteranceFlag = true, closeDraining = false)
                 openConnection(scope, apiKey, modelId, languageCodes, smartMode)
             }
         }
 
         streamJob = scope.launch(Dispatchers.IO) {
-            val ready = withTimeoutOrNull(SETUP_TIMEOUT_MS) { deferred.await() } == true
-            if (!ready) {
-                DiagnosticLog.record("Live", "setup_timeout")
+            // Read the first audio frame before opening an activity turn so 0-frame taps never trigger WS 1007.
+            val firstFrame = audioFrames.receiveCatching().getOrNull()
+            if (firstFrame == null) {
                 isUtteranceActive = false
                 return@launch
             }
-            val ws: WebSocket?
-            val connId: Int
-            val framesSent: AtomicInteger
-            val tracker: ConnectionUsageTracker?
-            synchronized(this@GeminiLiveClient) {
-                ws = webSocket
-                connId = currentConnId
-                framesSent = currentFramesSent
-                tracker = currentTracker
-            }
-            if (ws == null) {
+
+            val prepared = prepareUtteranceSocket(
+                scope = scope,
+                apiKey = apiKey,
+                modelId = modelId,
+                languageCodes = languageCodes,
+                smartMode = smartMode,
+                initialDeferred = deferred,
+                reusedExisting = reusedExisting,
+                firstFrame = firstFrame
+            ) ?: run {
                 isUtteranceActive = false
                 return@launch
             }
-            DiagnosticLog.record("Live", "activity_start", "conn=#$connId")
-            ws.send(ACTIVITY_START_JSON)
+
+            val (ws, framesSent, tracker) = prepared
             hasSentActivityStart = true
+            framesSent.incrementAndGet()
+            tracker?.recordAudioBytes(firstFrame.size)
+
+            // Drain all buffered frames until audioManager.stop() closes the channel.
             for (frame in audioFrames) {
-                if (!isUtteranceActive) break
                 val b64 = base64Encoder(frame)
                 if (ws.send(encodeAudioFrameJson(b64))) {
                     framesSent.incrementAndGet()
                     tracker?.recordAudioBytes(frame.size)
+                } else {
+                    DiagnosticLog.record("Live", "send_failed", "stage=stream")
+                    closeSocketOnFailure(ws, LiveError.Network("Audio send failed"))
+                    break
                 }
             }
         }
     }
 
+    private data class PreparedUtteranceSocket(
+        val ws: WebSocket,
+        val framesSent: AtomicInteger,
+        val tracker: ConnectionUsageTracker?
+    )
+
+    private suspend fun prepareUtteranceSocket(
+        scope: CoroutineScope,
+        apiKey: String,
+        modelId: String,
+        languageCodes: List<String>,
+        smartMode: Boolean,
+        initialDeferred: CompletableDeferred<Boolean>,
+        reusedExisting: Boolean,
+        firstFrame: ByteArray
+    ): PreparedUtteranceSocket? {
+        var attemptDeferred = initialDeferred
+        var allowRetry = reusedExisting
+
+        while (true) {
+            val awaitResult: Boolean? = withTimeoutOrNull(setupTimeoutMs) {
+                attemptDeferred.await()
+            }
+            val ws: WebSocket?
+            val connId: Int
+            val framesSent: AtomicInteger
+            val tracker: ConnectionUsageTracker?
+            synchronized(this) {
+                ws = webSocket
+                connId = currentConnId
+                framesSent = currentFramesSent
+                tracker = currentTracker
+            }
+
+            val readyAndOpen = awaitResult == true && ws != null
+            if (readyAndOpen) {
+                DiagnosticLog.record("Live", "activity_start", "conn=#$connId")
+                val started = ws.send(ACTIVITY_START_JSON)
+                val firstSent = started && ws.send(encodeAudioFrameJson(base64Encoder(firstFrame)))
+                if (firstSent) {
+                    return PreparedUtteranceSocket(ws, framesSent, tracker)
+                }
+                DiagnosticLog.record("Live", "send_failed", "conn=#$connId stage=start")
+                if (!allowRetry) {
+                    closeSocketOnFailure(ws, LiveError.Network("Failed to send audio start"))
+                    return null
+                }
+            } else if (!allowRetry) {
+                if (awaitResult == null) {
+                    DiagnosticLog.record("Live", "setup_timeout", "conn=#$connId")
+                    closeInternal(preserveUtteranceFlag = false, closeDraining = false)
+                    _events.tryEmit(LiveEvent.Failed(LiveError.Network("Setup timeout")))
+                }
+                return null
+            }
+
+            // Retry once with a fresh connection when a reused warm socket died or stalled.
+            allowRetry = false
+            DiagnosticLog.record("Live", "retry_stale_ws", "conn=#$connId")
+            attemptDeferred = synchronized(this) {
+                closeInternal(preserveUtteranceFlag = true, closeDraining = false)
+                openConnection(scope, apiKey, modelId, languageCodes, smartMode)
+            }
+        }
+    }
+
+    private fun closeSocketOnFailure(ws: WebSocket, error: LiveError) {
+        val isActive = synchronized(this) {
+            if (webSocket === ws) {
+                webSocket = null
+                setupSucceeded = false
+                true
+            } else {
+                false
+            }
+        }
+        runCatching { ws.close(1000, "send_failed") }
+        if (isActive) {
+            _events.tryEmit(LiveEvent.Failed(error))
+        }
+    }
+
     suspend fun finishUtterance(scope: CoroutineScope): Boolean {
-        isUtteranceActive = false
         val activeStreamJob = synchronized(this) { streamJob }
         if (activeStreamJob != null) {
             val joined = withTimeoutOrNull(finalizeTimeoutMs) {
@@ -307,20 +403,34 @@ class GeminiLiveClient(
                 activeStreamJob.cancel()
             }
         }
+        isUtteranceActive = false
         val (ws, connId, framesSentCount) = synchronized(this) {
             Triple(webSocket, currentConnId, currentFramesSent.get())
         }
-        if (ws != null && hasSentActivityStart && setupCompleteDeferred?.isCompleted == true) {
+        val sentEnd = ws != null && hasSentActivityStart && setupCompleteDeferred?.isCompleted == true
+        if (sentEnd) {
             DiagnosticLog.record("Live", "activity_end", "conn=#$connId frames=$framesSentCount")
             ws.send(ACTIVITY_END_JSON)
         }
         resetIdleTtl(scope)
-        return ws != null
+        return sentEnd
     }
 
     fun finalizeTimeout(): Long = finalizeTimeoutMs
 
+    fun finalizeMaxTimeout(): Long = maxOf(finalizeTimeoutMs, finalizeMaxTimeoutMs)
+
+    fun invalidateWarmConnection() {
+        val shouldClose = synchronized(this) {
+            !isUtteranceActive && webSocket != null
+        }
+        if (shouldClose) {
+            closeInternal(preserveUtteranceFlag = false, closeDraining = false)
+        }
+    }
+
     fun drainAndDetach() {
+        var closeImmediatelyWs: WebSocket? = null
         synchronized(this) {
             val oldWs = webSocket
             val oldConnId = currentConnId
@@ -343,16 +453,22 @@ class GeminiLiveClient(
             currentLanguageCodes = null
             currentSmartMode = null
             if (oldWs != null) {
-                val trackerForDrain = oldTracker ?: ConnectionUsageTracker("")
-                DiagnosticLog.record("Live", "drain_start", "conn=#$oldConnId timeoutMs=$drainTimeoutMs")
-                val timeoutJob = drainScope.launch(start = CoroutineStart.LAZY) {
-                    delay(drainTimeoutMs)
-                    finishDrainingSocket(oldWs, "timeout")
+                if (oldTracker?.hasOfficialUsage() == true) {
+                    DiagnosticLog.record("Live", "drain_done", "conn=#$oldConnId reason=already_received")
+                    closeImmediatelyWs = oldWs
+                } else {
+                    val trackerForDrain = oldTracker ?: ConnectionUsageTracker("")
+                    DiagnosticLog.record("Live", "drain_start", "conn=#$oldConnId timeoutMs=$drainTimeoutMs")
+                    val timeoutJob = drainScope.launch(start = CoroutineStart.LAZY) {
+                        delay(drainTimeoutMs)
+                        finishDrainingSocket(oldWs, "timeout")
+                    }
+                    drainingSockets[oldWs] = DrainingEntry(oldConnId, trackerForDrain, timeoutJob)
+                    timeoutJob.start()
                 }
-                drainingSockets[oldWs] = DrainingEntry(oldConnId, trackerForDrain, timeoutJob)
-                timeoutJob.start()
             }
         }
+        closeImmediatelyWs?.let { runCatching { it.close(1000, "done") } }
     }
 
     fun close() {
@@ -747,9 +863,10 @@ class GeminiLiveClient(
         const val DEFAULT_WS_URL =
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
         const val DEFAULT_IDLE_TTL_MS = 45_000L
-        const val DEFAULT_FINALIZE_TIMEOUT_MS = 2_000L
+        const val DEFAULT_FINALIZE_TIMEOUT_MS = 3_500L
+        const val DEFAULT_FINALIZE_MAX_TIMEOUT_MS = 6_000L
         const val DEFAULT_DRAIN_TIMEOUT_MS = 900L
-        private const val SETUP_TIMEOUT_MS = 10_000L
+        const val DEFAULT_SETUP_TIMEOUT_MS = 10_000L
         private const val ACTIVITY_START_JSON = """{"realtimeInput":{"activityStart":{}}}"""
         private const val ACTIVITY_END_JSON = """{"realtimeInput":{"activityEnd":{}}}"""
         private const val AUDIO_FRAME_PREFIX =

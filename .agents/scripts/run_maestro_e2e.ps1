@@ -181,6 +181,7 @@ try {
 
         $maestroExit = 0
         if ($standardFlows.Count -gt 0) {
+            & $adbExe -s $serial shell appops set com.max97k.akeyboard SYSTEM_ALERT_WINDOW default 2>$null | Out-Null
             & $maestroBat --device $serial test --no-ansi @standardFlows
             if ($LASTEXITCODE -ne 0) { $maestroExit = $LASTEXITCODE }
         }

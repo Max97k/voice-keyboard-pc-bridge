@@ -54,13 +54,11 @@
     <string name="key_cleared_status">API-Schlüssel gelöscht.</string>
     <string name="key_storage_error">API-Schlüssel konnte nicht sicher auf diesem Gerät gespeichert werden. Bitte erneut versuchen.</string>
 
-    <string name="section_model">3. Live-Transkriptionsmodell</string>
     <string name="model_label">Ausgewähltes Modell</string>
     <string name="no_models_loaded">Prüfe deinen API-Schlüssel, um verfügbare Modelle zu laden.</string>
     <string name="model_badge_transcribe">[Transkription]</string>
     <string name="model_badge_live">[Live]</string>
 
-    <string name="section_transcription">4. Sprache &amp; Transkription</string>
     <string name="lang_label">Transkriptionssprache</string>
     <string name="lang_zh_tw">Traditionelles Chinesisch (zh-TW)</string>
     <string name="lang_zh_tw_en">Traditionelles Chinesisch + Englisch</string>
@@ -149,7 +147,6 @@
     <string name="usage_reset_cancel">Abbrechen</string>
     <string name="usage_disclaimer">Erfasst nur die von AKeyboard auf diesem Gerät gemeldete Token-Nutzung (ohne andere Geräte oder Webnutzung; kann leicht von der Abrechnung abweichen).</string>
 
-    <string name="section_app_update">6. App-Updates</string>
     <string name="app_version_label">Aktuelle Version: %1$s (%2$d)</string>
     <string name="btn_check_update">Nach Updates suchen</string>
     <string name="cd_release_notes">Versionshinweise auf GitHub ansehen</string>
@@ -199,4 +196,16 @@
     <string name="floating_notif_title">AKeyboard Schwebende Sprache</string>
     <string name="floating_notif_text">Schwebendes Mikrofon bereit. Audio wird nur beim Halten der Taste aufgenommen.</string>
     <string name="floating_notif_stop">Stopp</string>
+    <string name="mic_mode_tap">Tippmodus</string>
+    <string name="tap_to_speak">Zum Sprechen tippen</string>
+    <string name="tap_to_stop">Hört zu… zum Stoppen tippen</string>
+    <string name="btn_dismiss_tip">Verstanden</string>
+    <string name="cd_remote_help">PC-Einrichtung und Tipps</string>
+    <string name="remote_help_dialog_title">PC-Einrichtung</string>
+    <string name="section_voice_settings">Sprache &amp; Erkennung</string>
+    <string name="mic_source_label">Mikrofonquelle</string>
+    <string name="btn_manage">Verwalten</string>
+    <string name="btn_hide">Ausblenden</string>
+    <string name="usage_show_details">Details</string>
+    <string name="section_about_diagnostics">Info &amp; Diagnose</string>
 </resources>

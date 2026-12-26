@@ -72,6 +72,18 @@ internal fun isBubbleInDismissTarget(
     return hypot((bubbleCenterX - targetCenterX).toDouble(), (bubbleCenterY - targetCenterY).toDouble()) <= threshold
 }
 
+internal fun computeSavedBubblePosition(
+    x: Int,
+    y: Int,
+    bounds: Rect
+): Pair<Boolean, Float> {
+    val midX = (bounds.left + bounds.right) / 2
+    val onRight = x > midX
+    val span = (bounds.bottom - bounds.top).coerceAtLeast(1)
+    val yFraction = ((y - bounds.top).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+    return onRight to yFraction
+}
+
 class FloatingOverlayWindow(
     private val context: Context,
     private val lifecycleOwner: LifecycleOwner,
@@ -81,7 +93,11 @@ class FloatingOverlayWindow(
     private val dismissContent: @Composable (StateFlow<Boolean>) -> Unit,
     private val onBubbleClick: () -> Unit,
     private val onBubbleDismiss: () -> Unit,
-    private val onOutsideTouch: () -> Unit
+    private val onOutsideTouch: () -> Unit,
+    private val initialBubbleOnRight: Boolean = true,
+    private val initialBubbleYFraction: Float = 0.35f,
+    private val onBubblePositionSaved: (onRight: Boolean, yFraction: Float) -> Unit = { _, _ -> },
+    private val onAttachFailed: () -> Unit = {}
 ) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -156,8 +172,10 @@ class FloatingOverlayWindow(
                     if (!bubblePositioned) {
                         bubblePositioned = true
                         val bounds = safeBubbleBounds(v.width, v.height)
-                        bubbleParams.x = bounds.right
-                        bubbleParams.y = bounds.top + ((bounds.bottom - bounds.top) * 0.35f).roundToInt()
+                        bubbleParams.x = if (initialBubbleOnRight) bounds.right else bounds.left
+                        bubbleParams.y = bounds.top + (
+                            (bounds.bottom - bounds.top) * initialBubbleYFraction.coerceIn(0f, 1f)
+                            ).roundToInt()
                         safeUpdateViewLayout(v, bubbleParams)
                     } else {
                         val beforeX = bubbleParams.x
@@ -182,8 +200,10 @@ class FloatingOverlayWindow(
         if (!bubblePositioned) {
             val approxPx = (BUBBLE_ESTIMATED_DP * density).roundToInt()
             val bounds = safeBubbleBounds(approxPx, approxPx)
-            bubbleParams.x = bounds.right
-            bubbleParams.y = bounds.top + ((bounds.bottom - bounds.top) * 0.35f).roundToInt()
+            bubbleParams.x = if (initialBubbleOnRight) bounds.right else bounds.left
+            bubbleParams.y = bounds.top + (
+                (bounds.bottom - bounds.top) * initialBubbleYFraction.coerceIn(0f, 1f)
+                ).roundToInt()
         } else {
             val approxPx = (BUBBLE_ESTIMATED_DP * density).roundToInt()
             clampBubblePosition(approxPx, approxPx)
@@ -196,6 +216,7 @@ class FloatingOverlayWindow(
             lastKeepScreenOn = false
         } else {
             composeView.disposeComposition()
+            onAttachFailed()
         }
     }
 
@@ -225,6 +246,7 @@ class FloatingOverlayWindow(
             lastKeepScreenOn = keepScreenOn
         } else {
             composeView.disposeComposition()
+            onAttachFailed()
         }
     }
 
@@ -496,6 +518,13 @@ class FloatingOverlayWindow(
                         } else {
                             snapBubbleToEdge(width, height)
                             safeUpdateViewLayout(this, bubbleParams)
+                            val bounds = safeBubbleBounds(width, height)
+                            val (onRight, yFraction) = computeSavedBubblePosition(
+                                bubbleParams.x,
+                                bubbleParams.y,
+                                bounds
+                            )
+                            onBubblePositionSaved(onRight, yFraction)
                         }
                     } else {
                         performClick()

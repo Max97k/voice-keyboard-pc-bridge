@@ -54,13 +54,11 @@
     <string name="key_cleared_status">Chave de API removida.</string>
     <string name="key_storage_error">Falha ao salvar a chave de API com segurança neste dispositivo. Tente novamente.</string>
 
-    <string name="section_model">3. Modelo de transcrição ao vivo</string>
     <string name="model_label">Modelo selecionado</string>
     <string name="no_models_loaded">Valide sua chave de API para carregar os modelos disponíveis.</string>
     <string name="model_badge_transcribe">[Transcrever]</string>
     <string name="model_badge_live">[Live]</string>
 
-    <string name="section_transcription">4. Idioma e transcrição</string>
     <string name="lang_label">Idioma de transcrição</string>
     <string name="lang_zh_tw">Chinês tradicional (zh-TW)</string>
     <string name="lang_zh_tw_en">Chinês tradicional + Inglês</string>
@@ -149,7 +147,6 @@
     <string name="usage_reset_cancel">Cancelar</string>
     <string name="usage_disclaimer">Registra apenas o uso de tokens informado a este dispositivo pelo AKeyboard (exclui outros dispositivos ou web e pode diferir um pouco do faturamento).</string>
 
-    <string name="section_app_update">6. Atualizações do app</string>
     <string name="app_version_label">Versão atual: %1$s (%2$d)</string>
     <string name="btn_check_update">Verificar atualizações</string>
     <string name="cd_release_notes">Ver notas da versão no GitHub</string>
@@ -199,4 +196,16 @@
     <string name="floating_notif_title">AKeyboard Voz Flutuante</string>
     <string name="floating_notif_text">Microfone flutuante pronto. O áudio é capturado apenas ao segurar o botão.</string>
     <string name="floating_notif_stop">Parar</string>
+    <string name="mic_mode_tap">Modo toque</string>
+    <string name="tap_to_speak">Toque para falar</string>
+    <string name="tap_to_stop">Ouvindo… toque para parar</string>
+    <string name="btn_dismiss_tip">Entendi</string>
+    <string name="cd_remote_help">Guia de configuração do PC</string>
+    <string name="remote_help_dialog_title">Guia do PC</string>
+    <string name="section_voice_settings">Voz e reconhecimento</string>
+    <string name="mic_source_label">Fonte do microfone</string>
+    <string name="btn_manage">Gerenciar</string>
+    <string name="btn_hide">Ocultar</string>
+    <string name="usage_show_details">Detalhes</string>
+    <string name="section_about_diagnostics">Sobre e diagnóstico</string>
 </resources>

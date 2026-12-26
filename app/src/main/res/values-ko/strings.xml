@@ -54,13 +54,11 @@
     <string name="key_cleared_status">API 키가 삭제되었습니다.</string>
     <string name="key_storage_error">이 기기에 API 키를 안전하게 저장하지 못했습니다. 다시 시도해 주세요.</string>
 
-    <string name="section_model">3. 실시간 받아쓰기 모델</string>
     <string name="model_label">선택된 모델</string>
     <string name="no_models_loaded">사용 가능한 모델을 불러오려면 API 키를 확인하세요.</string>
     <string name="model_badge_transcribe">[받아쓰기]</string>
     <string name="model_badge_live">[Live]</string>
 
-    <string name="section_transcription">4. 언어 및 받아쓰기</string>
     <string name="lang_label">받아쓰기 언어</string>
     <string name="lang_zh_tw">중국어 번체 (zh-TW)</string>
     <string name="lang_zh_tw_en">중국어 번체 + 영어</string>
@@ -149,7 +147,6 @@
     <string name="usage_reset_cancel">취소</string>
     <string name="usage_disclaimer">이 기기의 AKeyboard로 보고된 API 사용량만 집계합니다(다른 기기나 웹 사용은 제외되며 실제 청구와 약간 다를 수 있습니다).</string>
 
-    <string name="section_app_update">6. 앱 업데이트</string>
     <string name="app_version_label">현재 버전: %1$s (%2$d)</string>
     <string name="btn_check_update">업데이트 확인</string>
     <string name="cd_release_notes">GitHub에서 릴리스 노트 보기</string>
@@ -199,4 +196,16 @@
     <string name="floating_notif_title">AKeyboard 플로팅 음성</string>
     <string name="floating_notif_text">플로팅 마이크 대기 중. 버튼을 누르고 있는 동안에만 녹음됩니다.</string>
     <string name="floating_notif_stop">중지</string>
+    <string name="mic_mode_tap">탭 모드</string>
+    <string name="tap_to_speak">탭하여 말하기</string>
+    <string name="tap_to_stop">듣는 중… 탭하여 중지</string>
+    <string name="btn_dismiss_tip">확인</string>
+    <string name="cd_remote_help">PC 설정 안내 및 팁</string>
+    <string name="remote_help_dialog_title">PC 설정 안내</string>
+    <string name="section_voice_settings">음성 및 인식</string>
+    <string name="mic_source_label">마이크 입력</string>
+    <string name="btn_manage">관리</string>
+    <string name="btn_hide">접기</string>
+    <string name="usage_show_details">상세 보기</string>
+    <string name="section_about_diagnostics">정보 및 진단</string>
 </resources>

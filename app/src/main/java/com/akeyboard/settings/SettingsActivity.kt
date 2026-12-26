@@ -64,6 +64,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -372,6 +373,14 @@ private fun SettingsContent(
     var showReleaseNotesNoBrowserHint by rememberSaveable { mutableStateOf(false) }
     var showLegalNoBrowserHint by rememberSaveable { mutableStateOf(false) }
     var showOssLicensesDialog by rememberSaveable { mutableStateOf(false) }
+    var apiKeyExpanded by rememberSaveable { mutableStateOf(false) }
+    var aboutExpanded by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.keyStatus) {
+        if (state.keyStatus is KeyValidationStatus.Valid) {
+            apiKeyExpanded = false
+        }
+    }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -506,196 +515,234 @@ private fun SettingsContent(
                     )
                 }
 
-                HorizontalDivider()
-
-                // 1. Permissions & Overlay Setup
-                Text(
-                    text = stringResource(R.string.section_permissions),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                PermissionStatusBlock(
-                    granted = hasMicPerm,
-                    grantedRes = R.string.perm_mic_granted,
-                    missingRes = R.string.perm_mic_missing,
-                    statusTag = "settings_mic_status",
-                    isMissingError = true,
-                    primaryBtnRes = R.string.btn_grant_mic,
-                    onPrimaryClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-                    secondaryBtnRes = R.string.btn_open_app_info,
-                    onSecondaryClick = { context.openAppDetailsSettings() }
-                )
-                PermissionStatusBlock(
-                    granted = hasOverlayPerm,
-                    grantedRes = R.string.perm_overlay_granted,
-                    missingRes = R.string.perm_overlay_missing,
-                    statusTag = "settings_overlay_status",
-                    isMissingError = true,
-                    primaryBtnRes = R.string.btn_grant_overlay,
-                    primaryBtnTag = "settings_grant_overlay_btn",
-                    primaryOutlined = true,
-                    onPrimaryClick = { openOverlayPermissionSettings(context) }
-                )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    PermissionStatusBlock(
-                        granted = hasNotifPerm,
-                        grantedRes = R.string.perm_notification_granted,
-                        missingRes = R.string.perm_notification_missing,
-                        statusTag = "settings_notification_status",
-                        isMissingError = false,
-                        primaryBtnRes = R.string.btn_grant_notification,
-                        primaryBtnTag = "settings_grant_notification_btn",
-                        primaryOutlined = true,
-                        onPrimaryClick = {
-                            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        },
-                        secondaryBtnRes = R.string.btn_open_app_info,
-                        onSecondaryClick = { openNotificationSettings(context) }
+                if (shouldShowPermissionsSection(
+                        micGranted = hasMicPerm,
+                        overlayGranted = hasOverlayPerm
                     )
-                }
-
-                HorizontalDivider()
-
-                // 2. API Key
-                Text(
-                    text = stringResource(R.string.section_api_key),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = stringResource(R.string.api_key_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = stringResource(R.string.api_key_region_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (state.hasStoredKey) {
-                    Text(
-                        text = stringResource(R.string.api_key_saved_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(
-                        onClick = {
-                            showNoBrowserHint = !context.openExternalUrl(AI_STUDIO_API_KEY_URL)
-                        },
-                        modifier = Modifier.testTag("settings_get_key_btn")
-                    ) {
-                        Text(stringResource(R.string.btn_get_api_key))
+                    HorizontalDivider()
+
+                    // Missing permissions (auto-hides once mic + overlay are granted; reappears if revoked)
+                    Text(
+                        text = stringResource(R.string.section_permissions),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    if (!hasMicPerm) {
+                        PermissionStatusBlock(
+                            granted = false,
+                            grantedRes = R.string.perm_mic_granted,
+                            missingRes = R.string.perm_mic_missing,
+                            statusTag = "settings_mic_status",
+                            isMissingError = true,
+                            primaryBtnRes = R.string.btn_grant_mic,
+                            onPrimaryClick = { permLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                            secondaryBtnRes = R.string.btn_open_app_info,
+                            onSecondaryClick = { context.openAppDetailsSettings() }
+                        )
                     }
-                    TextButton(
-                        onClick = {
-                            showNoBrowserHint = !context.openExternalUrl(AI_STUDIO_REGIONS_URL)
-                        },
-                        modifier = Modifier.testTag("settings_region_link_btn")
-                    ) {
-                        Text(stringResource(R.string.api_key_region_link))
+                    if (!hasOverlayPerm) {
+                        PermissionStatusBlock(
+                            granted = false,
+                            grantedRes = R.string.perm_overlay_granted,
+                            missingRes = R.string.perm_overlay_missing,
+                            statusTag = "settings_overlay_status",
+                            isMissingError = true,
+                            primaryBtnRes = R.string.btn_grant_overlay,
+                            primaryBtnTag = "settings_grant_overlay_btn",
+                            primaryOutlined = true,
+                            onPrimaryClick = { openOverlayPermissionSettings(context) }
+                        )
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPerm) {
+                        PermissionStatusBlock(
+                            granted = false,
+                            grantedRes = R.string.perm_notification_granted,
+                            missingRes = R.string.perm_notification_missing,
+                            statusTag = "settings_notification_status",
+                            isMissingError = false,
+                            primaryBtnRes = R.string.btn_grant_notification,
+                            primaryBtnTag = "settings_grant_notification_btn",
+                            primaryOutlined = true,
+                            onPrimaryClick = {
+                                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                            secondaryBtnRes = R.string.btn_open_app_info,
+                            onSecondaryClick = { openNotificationSettings(context) }
+                        )
                     }
                 }
-                if (showNoBrowserHint) {
-                    NoBrowserHintText(R.string.api_key_no_browser, "settings_no_browser_hint")
-                }
-                OutlinedTextField(
-                    value = state.keyInput,
-                    onValueChange = viewModel::onKeyInputChange,
-                    label = { Text(stringResource(R.string.api_key_label)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("settings_api_key_input")
+
+                HorizontalDivider()
+
+                // API Key (auto-collapses to a single row once saved and valid)
+                val showApiKeyEditor = shouldExpandApiKeyEditor(
+                    hasStoredKey = state.hasStoredKey,
+                    userExpanded = apiKeyExpanded,
+                    keyStatus = state.keyStatus
                 )
-                OutlinedButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            val pasted = try {
-                                val clipData = clipboard.getClipEntry()?.clipData
-                                if (clipData != null && clipData.itemCount > 0) {
-                                    clipData.getItemAt(0)?.text?.toString()?.trim()
-                                } else {
-                                    null
-                                }
-                            } catch (_: Exception) {
-                                null
+                if (!showApiKeyEditor) {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_api_key_collapsed_row")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.api_key_label),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = stringResource(R.string.api_key_saved_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
-                            if (!pasted.isNullOrEmpty()) {
-                                viewModel.onKeyInputChange(pasted)
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    R.string.api_key_clipboard_empty,
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                            TextButton(
+                                onClick = { apiKeyExpanded = true },
+                                modifier = Modifier.testTag("settings_api_key_manage_btn")
+                            ) {
+                                Text(stringResource(R.string.btn_manage))
                             }
                         }
-                    },
-                    modifier = Modifier.testTag("settings_paste_key_btn")
-                ) {
-                    Text(stringResource(R.string.btn_paste_key))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = viewModel::validateAndSaveKey,
-                        enabled = state.keyInput.isNotBlank() &&
-                            state.keyStatus != KeyValidationStatus.Validating,
-                        modifier = Modifier.testTag("settings_validate_save_btn")
-                    ) {
-                        Text(stringResource(R.string.btn_validate_save))
                     }
-                    if (state.hasStoredKey) {
-                        OutlinedButton(onClick = viewModel::clearKey) {
-                            Text(stringResource(R.string.btn_clear_key))
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.section_api_key),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (state.hasStoredKey) {
+                            TextButton(
+                                onClick = { apiKeyExpanded = false },
+                                modifier = Modifier.testTag("settings_api_key_hide_btn")
+                            ) {
+                                Text(stringResource(R.string.btn_hide))
+                            }
                         }
                     }
-                }
-                KeyStatusText(state.keyStatus)
-
-                HorizontalDivider()
-
-                // 3. Model Selection
-                Text(
-                    text = stringResource(R.string.section_model),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                if (state.models.isEmpty()) {
                     Text(
-                        text = "${stringResource(R.string.model_label)}: ${state.settings.selectedModelId}\n${stringResource(R.string.no_models_loaded)}",
+                        text = stringResource(R.string.api_key_help),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                } else {
-                    val modelLabels = state.models.map { model ->
-                        val badge = stringResource(
-                            if (model.isTranscribeModel) R.string.model_badge_transcribe else R.string.model_badge_live
-                        )
-                        "$badge ${model.displayName} (${model.id})"
-                    }
-                    val selectedIdx = state.models.indexOfFirst { it.id == state.settings.selectedModelId }
-                    val selectedDisplay = if (selectedIdx >= 0) {
-                        modelLabels[selectedIdx]
-                    } else {
-                        state.settings.selectedModelId
-                    }
-                    SettingsDropdownField(
-                        labelRes = R.string.model_label,
-                        selectedLabel = selectedDisplay,
-                        items = modelLabels,
-                        onSelect = { idx -> viewModel.selectModel(state.models[idx].id) }
+                    Text(
+                        text = stringResource(R.string.api_key_region_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (state.hasStoredKey) {
+                        Text(
+                            text = stringResource(R.string.api_key_saved_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                showNoBrowserHint = !context.openExternalUrl(AI_STUDIO_API_KEY_URL)
+                            },
+                            modifier = Modifier.testTag("settings_get_key_btn")
+                        ) {
+                            Text(stringResource(R.string.btn_get_api_key))
+                        }
+                        TextButton(
+                            onClick = {
+                                showNoBrowserHint = !context.openExternalUrl(AI_STUDIO_REGIONS_URL)
+                            },
+                            modifier = Modifier.testTag("settings_region_link_btn")
+                        ) {
+                            Text(stringResource(R.string.api_key_region_link))
+                        }
+                    }
+                    if (showNoBrowserHint) {
+                        NoBrowserHintText(R.string.api_key_no_browser, "settings_no_browser_hint")
+                    }
+                    OutlinedTextField(
+                        value = state.keyInput,
+                        onValueChange = viewModel::onKeyInputChange,
+                        label = { Text(stringResource(R.string.api_key_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_api_key_input")
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                val pasted = try {
+                                    val clipData = clipboard.getClipEntry()?.clipData
+                                    if (clipData != null && clipData.itemCount > 0) {
+                                        clipData.getItemAt(0)?.text?.toString()?.trim()
+                                    } else {
+                                        null
+                                    }
+                                } catch (_: Exception) {
+                                    null
+                                }
+                                if (!pasted.isNullOrEmpty()) {
+                                    viewModel.onKeyInputChange(pasted)
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.api_key_clipboard_empty,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("settings_paste_key_btn")
+                    ) {
+                        Text(stringResource(R.string.btn_paste_key))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = viewModel::validateAndSaveKey,
+                            enabled = state.keyInput.isNotBlank() &&
+                                state.keyStatus != KeyValidationStatus.Validating,
+                            modifier = Modifier.testTag("settings_validate_save_btn")
+                        ) {
+                            Text(stringResource(R.string.btn_validate_save))
+                        }
+                        if (state.hasStoredKey) {
+                            OutlinedButton(onClick = viewModel::clearKey) {
+                                Text(stringResource(R.string.btn_clear_key))
+                            }
+                        }
+                    }
+                    KeyStatusText(state.keyStatus)
                 }
 
                 HorizontalDivider()
 
-                // 4. Transcription Language & Smart Mode
+                // Unified Voice & Recognition Settings
                 Text(
-                    text = stringResource(R.string.section_transcription),
+                    text = stringResource(R.string.section_voice_settings),
                     style = MaterialTheme.typography.titleMedium
                 )
                 val languageOptions = listOf(
@@ -741,6 +788,33 @@ private fun SettingsContent(
                     )
                 }
 
+                if (state.models.isEmpty()) {
+                    Text(
+                        text = "${stringResource(R.string.model_label)}: ${state.settings.selectedModelId}\n${stringResource(R.string.no_models_loaded)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    val modelLabels = state.models.map { model ->
+                        val badge = stringResource(
+                            if (model.isTranscribeModel) R.string.model_badge_transcribe else R.string.model_badge_live
+                        )
+                        "$badge ${model.displayName} (${model.id})"
+                    }
+                    val selectedIdx = state.models.indexOfFirst { it.id == state.settings.selectedModelId }
+                    val selectedDisplay = if (selectedIdx >= 0) {
+                        modelLabels[selectedIdx]
+                    } else {
+                        state.settings.selectedModelId
+                    }
+                    SettingsDropdownField(
+                        labelRes = R.string.model_label,
+                        selectedLabel = selectedDisplay,
+                        items = modelLabels,
+                        onSelect = { idx -> viewModel.selectModel(state.models[idx].id) }
+                    )
+                }
+
                 if (!state.settings.selectedModelId.contains("transcribe", ignoreCase = true)) {
                     Text(
                         text = stringResource(R.string.model_non_transcribe_hint),
@@ -750,9 +824,32 @@ private fun SettingsContent(
                     )
                 }
 
+                Text(
+                    text = stringResource(R.string.mic_source_label),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilterChip(
+                        selected = state.settings.remotePreferBuiltInMic,
+                        onClick = { viewModel.setPreferBuiltInMic(true) },
+                        label = { Text(stringResource(R.string.remote_mic_built_in)) },
+                        modifier = Modifier.testTag("settings_mic_builtin_chip")
+                    )
+                    FilterChip(
+                        selected = !state.settings.remotePreferBuiltInMic,
+                        onClick = { viewModel.setPreferBuiltInMic(false) },
+                        label = { Text(stringResource(R.string.remote_mic_system)) },
+                        modifier = Modifier.testTag("settings_mic_system_chip")
+                    )
+                }
+
                 HorizontalDivider()
 
-                // 5. API Usage Statistics
+                // API Usage Statistics (summary always visible, details collapsible)
                 UsageStatsSection(
                     usageStore = state.usageStore,
                     showNoBrowserHint = showUsageNoBrowserHint,
@@ -764,104 +861,130 @@ private fun SettingsContent(
 
                 HorizontalDivider()
 
-                // 7. App Updates
-                Text(
-                    text = stringResource(R.string.section_app_update),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = stringResource(R.string.app_version_label, appVersionName, appVersionCode),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.testTag("settings_version_label")
-                )
+                // Collapsible About, Updates & Diagnostics
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(
-                        onClick = onCheckForUpdate,
-                        enabled = appUpdateState !is AppUpdateUiState.Checking &&
-                            appUpdateState !is AppUpdateUiState.Downloading,
-                        modifier = Modifier.testTag("settings_check_update_btn")
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Text(stringResource(R.string.btn_check_update))
+                        Text(
+                            text = stringResource(R.string.section_about_diagnostics),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.app_version_label, appVersionName, appVersionCode),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("settings_version_label")
+                        )
                     }
-                    IconButton(
-                        onClick = {
-                            showReleaseNotesNoBrowserHint =
-                                !context.openExternalUrl(buildReleaseNotesUrl(appVersionName))
-                        },
-                        modifier = Modifier.testTag("settings_release_notes_btn")
+                    TextButton(
+                        onClick = { aboutExpanded = !aboutExpanded },
+                        modifier = Modifier.testTag("settings_about_toggle")
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_info),
-                            contentDescription = stringResource(R.string.cd_release_notes),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(
+                            stringResource(
+                                if (aboutExpanded) R.string.btn_hide else R.string.usage_show_details
+                            )
                         )
                     }
                 }
-                if (showReleaseNotesNoBrowserHint) {
-                    NoBrowserHintText(R.string.release_notes_no_browser, "settings_release_notes_no_browser_hint")
-                }
-                val updateStatusRes = when (appUpdateState) {
-                    AppUpdateUiState.Checking -> R.string.update_status_checking
-                    AppUpdateUiState.UpToDate -> R.string.update_status_up_to_date
-                    AppUpdateUiState.Unavailable -> R.string.update_status_unavailable
-                    else -> null
-                }
-                if (updateStatusRes != null) {
+
+                if (aboutExpanded) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = onCheckForUpdate,
+                            enabled = appUpdateState !is AppUpdateUiState.Checking &&
+                                appUpdateState !is AppUpdateUiState.Downloading,
+                            modifier = Modifier.testTag("settings_check_update_btn")
+                        ) {
+                            Text(stringResource(R.string.btn_check_update))
+                        }
+                        IconButton(
+                            onClick = {
+                                showReleaseNotesNoBrowserHint =
+                                    !context.openExternalUrl(buildReleaseNotesUrl(appVersionName))
+                            },
+                            modifier = Modifier.testTag("settings_release_notes_btn")
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_info),
+                                contentDescription = stringResource(R.string.cd_release_notes),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (showReleaseNotesNoBrowserHint) {
+                        NoBrowserHintText(R.string.release_notes_no_browser, "settings_release_notes_no_browser_hint")
+                    }
+                    val updateStatusRes = when (appUpdateState) {
+                        AppUpdateUiState.Checking -> R.string.update_status_checking
+                        AppUpdateUiState.UpToDate -> R.string.update_status_up_to_date
+                        AppUpdateUiState.Unavailable -> R.string.update_status_unavailable
+                        else -> null
+                    }
+                    if (updateStatusRes != null) {
+                        Text(
+                            text = stringResource(updateStatusRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("settings_update_status")
+                        )
+                    }
                     Text(
-                        text = stringResource(updateStatusRes),
+                        text = stringResource(R.string.diagnostics_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("settings_update_status")
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                val report = DiagnosticLog.buildReport(
+                                    context = context,
+                                    appVersionName = appVersionName,
+                                    appVersionCode = appVersionCode,
+                                    selectedModelId = state.settings.selectedModelId,
+                                    smartModeEnabled = state.settings.smartModeEnabled,
+                                    languageCodes = state.settings.languageCodes,
+                                    usageStore = state.usageStore
+                                )
+                                clipboard.setClipEntry(
+                                    ClipEntry(ClipData.newPlainText("AKeyboard Diagnostics", report))
+                                )
+                                Toast.makeText(
+                                    context,
+                                    R.string.diagnostics_copied,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier.testTag("settings_copy_diagnostics_btn")
+                    ) {
+                        Text(stringResource(R.string.btn_copy_diagnostics))
+                    }
+
+                    HorizontalDivider()
+
+                    AboutLegalSection(
+                        showNoBrowserHint = showLegalNoBrowserHint,
+                        onOpenPrivacyPolicy = {
+                            showLegalNoBrowserHint = !context.openExternalUrl(PRIVACY_POLICY_URL)
+                        },
+                        onOpenLicense = {
+                            showLegalNoBrowserHint = !context.openExternalUrl(GITHUB_LICENSE_URL)
+                        },
+                        onOpenThirdPartyLicenses = { showOssLicensesDialog = true }
                     )
                 }
-                Text(
-                    text = stringResource(R.string.diagnostics_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            val report = DiagnosticLog.buildReport(
-                                context = context,
-                                appVersionName = appVersionName,
-                                appVersionCode = appVersionCode,
-                                selectedModelId = state.settings.selectedModelId,
-                                smartModeEnabled = state.settings.smartModeEnabled,
-                                languageCodes = state.settings.languageCodes,
-                                usageStore = state.usageStore
-                            )
-                            clipboard.setClipEntry(
-                                ClipEntry(ClipData.newPlainText("AKeyboard Diagnostics", report))
-                            )
-                            Toast.makeText(
-                                context,
-                                R.string.diagnostics_copied,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    },
-                    modifier = Modifier.testTag("settings_copy_diagnostics_btn")
-                ) {
-                    Text(stringResource(R.string.btn_copy_diagnostics))
-                }
-
-                HorizontalDivider()
-
-                // 8. About & Legal
-                AboutLegalSection(
-                    showNoBrowserHint = showLegalNoBrowserHint,
-                    onOpenPrivacyPolicy = {
-                        showLegalNoBrowserHint = !context.openExternalUrl(PRIVACY_POLICY_URL)
-                    },
-                    onOpenLicense = {
-                        showLegalNoBrowserHint = !context.openExternalUrl(GITHUB_LICENSE_URL)
-                    },
-                    onOpenThirdPartyLicenses = { showOssLicensesDialog = true }
-                )
 
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -1104,6 +1227,24 @@ internal fun isSetupComplete(
     micGranted: Boolean
 ): Boolean = hasKey && overlayGranted && micGranted
 
+internal fun shouldShowPermissionsSection(
+    micGranted: Boolean,
+    overlayGranted: Boolean
+): Boolean = !micGranted || !overlayGranted
+
+internal fun shouldExpandApiKeyEditor(
+    hasStoredKey: Boolean,
+    userExpanded: Boolean,
+    keyStatus: KeyValidationStatus
+): Boolean = !hasStoredKey ||
+    userExpanded ||
+    keyStatus == KeyValidationStatus.Validating ||
+    keyStatus == KeyValidationStatus.InvalidKey ||
+    keyStatus == KeyValidationStatus.QuotaExceeded ||
+    keyStatus == KeyValidationStatus.RegionNotSupported ||
+    keyStatus == KeyValidationStatus.NetworkError ||
+    keyStatus == KeyValidationStatus.StorageError
+
 private fun openOverlayPermissionSettings(context: Context) {
     val overlayIntent = Intent(
         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -1319,15 +1460,34 @@ private fun UsageStatsSection(
     onResetUsage: () -> Unit
 ) {
     val summary = remember(usageStore) { usageStore.toSummary() }
+    var detailsExpanded by rememberSaveable { mutableStateOf(false) }
     var showByModel by rememberSaveable { mutableStateOf(false) }
     var showAllDays by rememberSaveable { mutableStateOf(false) }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
 
-    Text(
-        text = stringResource(R.string.section_usage),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.testTag("settings_usage_section")
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.section_usage),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("settings_usage_section")
+        )
+        TextButton(
+            onClick = { detailsExpanded = !detailsExpanded },
+            modifier = Modifier.testTag("settings_usage_details_toggle")
+        ) {
+            Text(
+                stringResource(
+                    if (detailsExpanded) R.string.btn_hide else R.string.usage_show_details
+                )
+            )
+        }
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -1365,85 +1525,87 @@ private fun UsageStatsSection(
         }
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(
-            selected = !showByModel,
-            onClick = { showByModel = false },
-            label = { Text(stringResource(R.string.usage_tab_daily)) },
-            modifier = Modifier.testTag("settings_usage_tab_daily")
-        )
-        FilterChip(
-            selected = showByModel,
-            onClick = { showByModel = true },
-            label = { Text(stringResource(R.string.usage_tab_model)) },
-            modifier = Modifier.testTag("settings_usage_tab_model")
-        )
-    }
-
-    val isEmpty = if (showByModel) summary.modelTotals.isEmpty() else summary.dailyEntries.isEmpty()
-    if (isEmpty) {
-        Text(
-            text = stringResource(R.string.usage_empty),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("settings_usage_empty")
-        )
-    } else if (!showByModel) {
-        val visibleDays = if (showAllDays) {
-            summary.dailyEntries
-        } else {
-            summary.dailyEntries.take(DEFAULT_VISIBLE_USAGE_DAYS)
+    if (detailsExpanded) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = !showByModel,
+                onClick = { showByModel = false },
+                label = { Text(stringResource(R.string.usage_tab_daily)) },
+                modifier = Modifier.testTag("settings_usage_tab_daily")
+            )
+            FilterChip(
+                selected = showByModel,
+                onClick = { showByModel = true },
+                label = { Text(stringResource(R.string.usage_tab_model)) },
+                modifier = Modifier.testTag("settings_usage_tab_model")
+            )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            visibleDays.forEach { day ->
-                UsageEntriesCard(header = day.date, entries = day.models)
+
+        val isEmpty = if (showByModel) summary.modelTotals.isEmpty() else summary.dailyEntries.isEmpty()
+        if (isEmpty) {
+            Text(
+                text = stringResource(R.string.usage_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("settings_usage_empty")
+            )
+        } else if (!showByModel) {
+            val visibleDays = if (showAllDays) {
+                summary.dailyEntries
+            } else {
+                summary.dailyEntries.take(DEFAULT_VISIBLE_USAGE_DAYS)
             }
-            if (summary.dailyEntries.size > DEFAULT_VISIBLE_USAGE_DAYS) {
-                TextButton(
-                    onClick = { showAllDays = !showAllDays },
-                    modifier = Modifier.testTag("settings_usage_toggle_expand_btn")
-                ) {
-                    Text(
-                        if (showAllDays) {
-                            stringResource(R.string.usage_show_less)
-                        } else {
-                            stringResource(R.string.usage_show_all_days, summary.dailyEntries.size)
-                        }
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                visibleDays.forEach { day ->
+                    UsageEntriesCard(header = day.date, entries = day.models)
+                }
+                if (summary.dailyEntries.size > DEFAULT_VISIBLE_USAGE_DAYS) {
+                    TextButton(
+                        onClick = { showAllDays = !showAllDays },
+                        modifier = Modifier.testTag("settings_usage_toggle_expand_btn")
+                    ) {
+                        Text(
+                            if (showAllDays) {
+                                stringResource(R.string.usage_show_less)
+                            } else {
+                                stringResource(R.string.usage_show_all_days, summary.dailyEntries.size)
+                            }
+                        )
+                    }
                 }
             }
+        } else {
+            UsageEntriesCard(entries = summary.modelTotals)
         }
-    } else {
-        UsageEntriesCard(entries = summary.modelTotals)
-    }
 
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        TextButton(
-            onClick = onOpenBilling,
-            modifier = Modifier.testTag("settings_usage_billing_btn")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(stringResource(R.string.usage_open_billing))
+            TextButton(
+                onClick = onOpenBilling,
+                modifier = Modifier.testTag("settings_usage_billing_btn")
+            ) {
+                Text(stringResource(R.string.usage_open_billing))
+            }
+            OutlinedButton(
+                onClick = { showResetDialog = true },
+                modifier = Modifier.testTag("settings_usage_reset_btn")
+            ) {
+                Text(stringResource(R.string.usage_reset_btn))
+            }
         }
-        OutlinedButton(
-            onClick = { showResetDialog = true },
-            modifier = Modifier.testTag("settings_usage_reset_btn")
-        ) {
-            Text(stringResource(R.string.usage_reset_btn))
+
+        if (showNoBrowserHint) {
+            NoBrowserHintText(R.string.usage_no_browser, "settings_usage_no_browser_hint")
         }
-    }
 
-    if (showNoBrowserHint) {
-        NoBrowserHintText(R.string.usage_no_browser, "settings_usage_no_browser_hint")
+        Text(
+            text = stringResource(R.string.usage_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
-
-    Text(
-        text = stringResource(R.string.usage_disclaimer),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
 
     if (showResetDialog) {
         AlertDialog(

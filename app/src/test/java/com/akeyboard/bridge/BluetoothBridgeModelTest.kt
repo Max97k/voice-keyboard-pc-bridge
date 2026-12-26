@@ -230,8 +230,8 @@ class BluetoothBridgeModelTest {
 
         val timeoutResult = client.sendCommand(BridgeCommand.key(BridgeKey.ENTER))
         assertTrue(timeoutResult.isFailure)
-        assertTrue(timeoutResult.exceptionOrNull() is IOException)
-        assertFalse(timeoutResult.exceptionOrNull() is BridgeDeliveryException)
+        val timeoutErr = timeoutResult.exceptionOrNull() as BridgeDeliveryException
+        assertEquals(BridgeDeliveryError.PC_DISCONNECTED, timeoutErr.error)
         assertTrue(firstTransport.closed.get())
         assertEquals(ConnectionState.Disconnected, client.connectionState.value)
 
@@ -249,6 +249,43 @@ class BluetoothBridgeModelTest {
         assertTrue(secondResult.isFailure)
         val err = secondResult.exceptionOrNull() as BridgeDeliveryException
         assertEquals(BridgeDeliveryError.NO_FOCUS, err.error)
+        client.disconnect()
+    }
+
+    @Test
+    fun `connectTransport retries once after transient IOException and notifies unexpected disconnect`() = runBlocking(Dispatchers.IO) {
+        val client = BluetoothBridgeClient(
+            context = ContextWrapper(null),
+            ioDispatcher = Dispatchers.IO,
+            ackTimeoutMs = 500L,
+            connectTimeoutMs = 1_000L,
+            connectRetryDelayMs = 20L,
+            maxConnectAttempts = 2
+        )
+        var attempts = 0
+        val unexpectedCount = CountDownLatch(1)
+        client.onUnexpectedDisconnect = { unexpectedCount.countDown() }
+
+        val goodTransport = PipeBridgeTransport()
+        val result = client.connectTransport("Office-PC") {
+            attempts++
+            if (attempts == 1) {
+                object : BridgeTransport {
+                    override val inputStream: InputStream = PipedInputStream()
+                    override val outputStream: OutputStream = PipedOutputStream()
+                    override val isConnected: Boolean = false
+                    override fun connect() = throw IOException("transient SDP miss")
+                    override fun close() = Unit
+                }
+            } else {
+                goodTransport
+            }
+        }
+        assertTrue(result.isSuccess)
+        assertEquals(2, attempts)
+
+        goodTransport.serverOut.close()
+        assertTrue(unexpectedCount.await(2, TimeUnit.SECONDS))
         client.disconnect()
     }
 

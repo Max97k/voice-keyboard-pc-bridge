@@ -123,6 +123,12 @@ class SettingsViewModel(
         }
     }
 
+    fun setPreferBuiltInMic(preferBuiltIn: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setRemotePreferBuiltInMic(preferBuiltIn)
+        }
+    }
+
     fun resetUsageStats() {
         viewModelScope.launch {
             usageRepository.clear()

@@ -108,6 +108,10 @@ class FloatingVoiceController(
         _uiState.update { it.copy(error = null) }
     }
 
+    fun setTapToTalkEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(tapToTalkEnabled = enabled) }
+    }
+
     fun onSessionPhaseChanged(phase: VoiceSessionPhase) {
         _uiState.update { state ->
             if (!state.isExpanded) {

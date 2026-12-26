@@ -141,4 +141,24 @@ class FloatingDismissGeometryTest {
             )
         )
     }
+
+    @Test
+    fun `computeSavedBubblePosition maps side and clamped fraction`() {
+        val bounds = android.graphics.Rect()
+        bounds.left = 0
+        bounds.top = 100
+        bounds.right = 1000
+        bounds.bottom = 2100
+
+        val (rightSide, midY) = computeSavedBubblePosition(900, 1100, bounds)
+        assertTrue(rightSide)
+        assertEquals(0.5f, midY, 0.001f)
+
+        val (leftSide, clampedTop) = computeSavedBubblePosition(100, 0, bounds)
+        assertFalse(leftSide)
+        assertEquals(0f, clampedTop, 0.001f)
+
+        val (_, clampedBottom) = computeSavedBubblePosition(100, 3000, bounds)
+        assertEquals(1f, clampedBottom, 0.001f)
+    }
 }

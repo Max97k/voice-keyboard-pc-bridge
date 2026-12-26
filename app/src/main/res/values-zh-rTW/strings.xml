@@ -51,13 +51,11 @@
     <string name="key_cleared_status">已清除 API Key。</string>
     <string name="key_storage_error">無法安全儲存 API Key 至本機金鑰庫，請重試。</string>
 
-    <string name="section_model">3. 即時語音轉文字模型</string>
     <string name="model_label">目前選擇的模型</string>
     <string name="no_models_loaded">請先驗證 API Key 以載入可用模型。</string>
     <string name="model_badge_transcribe">[Transcribe]</string>
     <string name="model_badge_live">[Live]</string>
 
-    <string name="section_transcription">4. 辨識語言與智慧模式</string>
     <string name="lang_label">預設輸入語言</string>
     <string name="lang_zh_tw">繁體中文 (zh-TW)</string>
     <string name="lang_zh_tw_en">繁體中文 + 英文混輸 (zh-TW, en-US)</string>
@@ -146,7 +144,6 @@
     <string name="usage_reset_cancel">取消</string>
     <string name="usage_disclaimer">僅統計本機 AKeyboard 收到 API 回報的用量，不含其他裝置或網頁端，且與帳單可能略有差異。</string>
 
-    <string name="section_app_update">6. 應用程式更新</string>
     <string name="app_version_label">目前版本：%1$s（%2$d）</string>
     <string name="btn_check_update">檢查更新</string>
     <string name="cd_release_notes">查看 GitHub 版本更新說明</string>
@@ -196,4 +193,16 @@
     <string name="floating_notif_title">AKeyboard 懸浮語音</string>
     <string name="floating_notif_text">懸浮麥克風待命中，僅於您按住說話期間擷取音訊。</string>
     <string name="floating_notif_stop">停止</string>
+    <string name="mic_mode_tap">點按模式</string>
+    <string name="tap_to_speak">點一下開始說話</string>
+    <string name="tap_to_stop">聆聽中…再點一下結束</string>
+    <string name="btn_dismiss_tip">知道了</string>
+    <string name="cd_remote_help">電腦端設定說明與提示</string>
+    <string name="remote_help_dialog_title">電腦端設定說明</string>
+    <string name="section_voice_settings">語音與辨識</string>
+    <string name="mic_source_label">麥克風來源</string>
+    <string name="btn_manage">管理</string>
+    <string name="btn_hide">收合</string>
+    <string name="usage_show_details">展開明細</string>
+    <string name="section_about_diagnostics">關於與診斷</string>
 </resources>

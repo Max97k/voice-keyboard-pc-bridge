@@ -8,11 +8,14 @@ import com.akeyboard.audio.AudioFailureReason
 import com.akeyboard.data.ApiKeyStore
 import com.akeyboard.data.SettingsRepository
 import com.akeyboard.util.DiagnosticLog
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class VoiceSessionPhase {
     IDLE,
@@ -46,7 +49,9 @@ class VoiceDictationSession(
     private val onFinal: (String) -> Unit,
     private val onFinishComposing: () -> Unit,
     private val onError: (VoiceSessionError) -> Unit,
-    private val loadApiKey: suspend () -> String? = { apiKeyStore.load() }
+    private val loadApiKey: suspend () -> String? = { apiKeyStore.load() },
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clockMs: () -> Long = System::currentTimeMillis
 ) {
     private var phase = VoiceSessionPhase.IDLE
     private var warmUpJob: Job? = null
@@ -56,6 +61,12 @@ class VoiceDictationSession(
     private var finalizeJob: Job? = null
     private val runningComposingText = StringBuilder()
     private var hasCommittedCurrentTurn = false
+    @Volatile
+    private var micRequestedActive = false
+    @Volatile
+    private var finalizeDeadlineMs = 0L
+    @Volatile
+    private var finalizeMaxDeadlineMs = 0L
 
     init {
         audioManager.onCaptureError = { reason ->
@@ -94,17 +105,22 @@ class VoiceDictationSession(
             return
         }
 
+        micRequestedActive = true
         var launched: Job? = null
         launched = scope.launch {
             try {
-                val key = loadApiKey()
+                val key = withContext(ioDispatcher) { loadApiKey() }
                 if (key.isNullOrBlank()) {
+                    micRequestedActive = false
                     onError(VoiceSessionError.NO_KEY)
                     return@launch
                 }
+                if (!micRequestedActive) return@launch
                 val settings = settingsRepository.settings.first()
-                when (val capture = audioManager.start(scope)) {
+                if (!micRequestedActive) return@launch
+                when (val capture = withContext(ioDispatcher) { audioManager.start(scope) }) {
                     is AudioCaptureResult.Failed -> {
+                        micRequestedActive = false
                         onError(
                             when (capture.reason) {
                                 AudioFailureReason.NO_PERMISSION -> VoiceSessionError.NO_PERMISSION
@@ -113,6 +129,10 @@ class VoiceDictationSession(
                         )
                     }
                     is AudioCaptureResult.Started -> {
+                        if (!micRequestedActive) {
+                            withContext(ioDispatcher) { audioManager.stop() }
+                            return@launch
+                        }
                         runningComposingText.clear()
                         hasCommittedCurrentTurn = false
                         setPhase(VoiceSessionPhase.RECORDING)
@@ -144,16 +164,28 @@ class VoiceDictationSession(
     }
 
     fun onMicReleased() {
+        micRequestedActive = false
         if (startJob?.isActive == true) {
-            startJob?.cancel()
-            startJob = null
             return
         }
         if (phase != VoiceSessionPhase.RECORDING) return
         stopAndFinalize(reachedCap = false)
     }
 
+    fun onNetworkChanged() {
+        if (phase == VoiceSessionPhase.IDLE || phase == VoiceSessionPhase.WARM) {
+            liveClient.invalidateWarmConnection()
+            if (phase != VoiceSessionPhase.IDLE) {
+                setPhase(VoiceSessionPhase.IDLE)
+            }
+            if (isNetworkAvailable()) {
+                warmUp()
+            }
+        }
+    }
+
     fun abort() {
+        micRequestedActive = false
         warmUpJob?.cancel()
         warmUpJob = null
         startJob?.cancel()
@@ -223,6 +255,12 @@ class VoiceDictationSession(
                             if (clean.isNotEmpty()) {
                                 runningComposingText.clear()
                                 runningComposingText.append(clean)
+                                if (phase == VoiceSessionPhase.FINALIZING) {
+                                    finalizeDeadlineMs = minOf(
+                                        finalizeMaxDeadlineMs,
+                                        clockMs() + liveClient.finalizeTimeout()
+                                    )
+                                }
                                 onInterim(clean)
                             }
                         }
@@ -252,6 +290,16 @@ class VoiceDictationSession(
                         }
                     }
                     is LiveEvent.Failed -> {
+                        if (phase != VoiceSessionPhase.RECORDING &&
+                            phase != VoiceSessionPhase.FINALIZING &&
+                            event.error is LiveError.Network
+                        ) {
+                            DiagnosticLog.record("Session", "idle_ws_dropped")
+                            if (phase != VoiceSessionPhase.IDLE) {
+                                setPhase(VoiceSessionPhase.IDLE)
+                            }
+                            return@collect
+                        }
                         audioManager.stop()
                         maxDurationJob?.cancel()
                         finalizeJob?.cancel()
@@ -282,8 +330,23 @@ class VoiceDictationSession(
 
         finalizeJob?.cancel()
         finalizeJob = scope.launch {
-            liveClient.finishUtterance(scope)
-            delay(liveClient.finalizeTimeout())
+            val sentActivityEnd = liveClient.finishUtterance(scope)
+            if (!sentActivityEnd) {
+                if (phase == VoiceSessionPhase.FINALIZING) {
+                    runningComposingText.clear()
+                    onFinishComposing()
+                    setPhase(VoiceSessionPhase.IDLE)
+                }
+                return@launch
+            }
+            val startMs = clockMs()
+            finalizeDeadlineMs = startMs + liveClient.finalizeTimeout()
+            finalizeMaxDeadlineMs = startMs + liveClient.finalizeMaxTimeout()
+            while (phase == VoiceSessionPhase.FINALIZING) {
+                val remainingMs = finalizeDeadlineMs - clockMs()
+                if (remainingMs <= 0L) break
+                delay(minOf(remainingMs, FINALIZE_POLL_STEP_MS))
+            }
             if (phase == VoiceSessionPhase.FINALIZING) {
                 DiagnosticLog.record(
                     "Session",
@@ -327,6 +390,7 @@ class VoiceDictationSession(
 
     companion object {
         private const val MAX_HOLD_DURATION_MS = 60_000L
+        private const val FINALIZE_POLL_STEP_MS = 250L
 
         private fun isLineBreak(c: Char): Boolean =
             c == '\r' || c == '\n' || c == '\u000B' || c == '\u000C' ||
