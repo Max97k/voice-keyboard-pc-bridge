@@ -1,5 +1,5 @@
 # Copyright 2026 Max97k
-# SPDX-License-Identifier: Apache-2.0
+# All rights reserved.
 
 import ctypes
 import inspect
@@ -593,7 +593,7 @@ class AKeyboardBridgeTests(unittest.TestCase):
             lines = py_file.read_text(encoding="utf-8").splitlines()
             self.assertGreaterEqual(len(lines), 2, py_file.name)
             self.assertEqual(lines[0], "# Copyright 2026 Max97k", py_file.name)
-            self.assertEqual(lines[1], "# SPDX-License-Identifier: Apache-2.0", py_file.name)
+            self.assertEqual(lines[1], "# All rights reserved.", py_file.name)
 
 
 if __name__ == "__main__":

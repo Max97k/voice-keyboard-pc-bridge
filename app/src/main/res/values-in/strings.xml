@@ -164,10 +164,10 @@
     <string name="update_status_unavailable">Pembaruan Play Store hanya tersedia untuk pemasangan dari Google Play.</string>
 
     <string name="section_about_legal">7. Tentang &amp; Hukum</string>
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
-    <string name="about_affiliation_disclaimer">Proyek sumber terbuka independen. Tidak berafiliasi dengan atau didukung oleh Google LLC maupun Microsoft Corporation.</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
+    <string name="about_affiliation_disclaimer">Proyek independen. Tidak berafiliasi dengan atau didukung oleh Google LLC maupun Microsoft Corporation.</string>
     <string name="btn_privacy_policy">Kebijakan Privasi</string>
-    <string name="btn_apache_license">Lisensi Apache-2.0</string>
+    <string name="btn_apache_license">Hak Cipta Dilindungi</string>
     <string name="btn_open_source_licenses">Lisensi Sumber Terbuka</string>
     <string name="oss_licenses_dialog_title">Lisensi Sumber Terbuka</string>
     <string name="oss_licenses_empty">Tidak ada metadata lisensi pihak ketiga yang dibundel.</string>

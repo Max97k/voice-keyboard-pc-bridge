@@ -13,7 +13,7 @@
 [![Languages](https://img.shields.io/badge/支援語系-10%20國介面語言-blueviolet?style=flat-square)](#-核心功能一覽)
 [![Tests](https://img.shields.io/badge/測試驗證-單元測試%20%2B%206%20Maestro%20E2E-brightgreen?style=flat-square)](#-建置與測試)
 [![Privacy Policy](https://img.shields.io/badge/Privacy%20Policy-線上網頁-blue?style=flat-square&logo=githubpages&logoColor=white)](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
+[![授權：All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg?style=flat-square)](LICENSE)
 
 [English](README.md) • [繁體中文](README_zh.md) • [版本發行紀錄](https://github.com/Max97k/voice-keyboard-pc-bridge/releases) • [隱私權政策](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html) ([Markdown](PRIVACY.md)) • [設計文件](docs/designs/floating_voice_overlay.md)
 
@@ -70,7 +70,7 @@
 
 ## 🤖 Google AI Studio 深度整合
 
-**AKeyboard** 是完全獨立的開源應用程式，透過你個人的 **Google AI Studio** 金鑰直連 **Gemini Live API**（`BidiGenerateContent` WebSocket）：
+**AKeyboard** 是完全獨立的應用程式，透過你個人的 **Google AI Studio** 金鑰直連 **Gemini Live API**（`BidiGenerateContent` WebSocket）：
 
 * **引導式金鑰設定與硬體加密**：設定頁提供 Google AI Studio 一鍵前往、剪貼簿貼上、即時驗證，並使用 **Android Keystore（AES-256-GCM）** 加密儲存金鑰。
 * **動態探索可用模型**：驗證金鑰後自動查詢 `models.list`（`bidiGenerateContent`）列出帳號可用模型並隨時切換（預設採用低延遲串流轉寫模型 `gemini-3.5-transcribe-live`）。
@@ -148,4 +148,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/run_maestro_
 
 ## 📄 授權條款
 
-採用 Apache License 2.0 授權條款，詳見 [LICENSE](LICENSE)。
+Copyright (c) 2026 Max97k. 保留所有權利 (All Rights Reserved)，詳見 [LICENSE](LICENSE)。

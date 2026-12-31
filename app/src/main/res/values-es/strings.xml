@@ -164,10 +164,10 @@
     <string name="update_status_unavailable">Las actualizaciones de Play Store solo están disponibles para instalaciones desde Google Play.</string>
 
     <string name="section_about_legal">7. Acerca de y avisos legales</string>
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
-    <string name="about_affiliation_disclaimer">Proyecto de código abierto independiente. No afiliado ni respaldado por Google LLC ni Microsoft Corporation.</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
+    <string name="about_affiliation_disclaimer">Proyecto independiente. No afiliado ni respaldado por Google LLC ni Microsoft Corporation.</string>
     <string name="btn_privacy_policy">Política de privacidad</string>
-    <string name="btn_apache_license">Licencia Apache-2.0</string>
+    <string name="btn_apache_license">Todos los derechos reservados</string>
     <string name="btn_open_source_licenses">Licencias de código abierto</string>
     <string name="oss_licenses_dialog_title">Licencias de código abierto</string>
     <string name="oss_licenses_empty">No se encontraron metadatos de licencias incluidos.</string>

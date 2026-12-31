@@ -1,5 +1,5 @@
 # Copyright 2026 Max97k
-# SPDX-License-Identifier: Apache-2.0
+# All rights reserved.
 
 import hashlib
 import io
@@ -446,7 +446,7 @@ class PublishPlayInternalTests(unittest.TestCase):
             # Simulate Gradle failure after bumping: build.gradle.kts must roll back cleanly.
             (root / "tools").mkdir()
             (root / "tools" / "check.py").write_text(
-                "# Copyright 2026 Max97k\n# SPDX-License-Identifier: Apache-2.0\n",
+                "# Copyright 2026 Max97k\n# All rights reserved.\n",
                 encoding="utf-8",
             )
             (root / "gradlew.bat").write_text("@echo off\n", encoding="utf-8")

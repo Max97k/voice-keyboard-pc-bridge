@@ -1,5 +1,5 @@
 # Copyright 2026 Max97k
-# SPDX-License-Identifier: Apache-2.0
+# All rights reserved.
 
 """Build, verify, and publish a signed AAB to Google Play Internal Testing.
 
@@ -31,7 +31,7 @@ ANDROID_PUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 API_BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 UPLOAD_BASE = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
 LICENSEE_ASSET_ENTRY = "base/assets/app/cash/licensee/artifacts.json"
-EXPECTED_SPDX_HEADER = "# SPDX-License-Identifier: Apache-2.0"
+EXPECTED_SPDX_HEADER = "# All rights reserved."
 
 _APP_ID_RE = re.compile(r'applicationId\s*=\s*"([^"]+)"')
 _VERSION_CODE_RE = re.compile(r"(versionCode\s*=\s*)(\d+)")

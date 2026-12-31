@@ -13,7 +13,7 @@
 [![Languages](https://img.shields.io/badge/UI%20Locales-10%20Languages-blueviolet?style=flat-square)](#-key-capabilities)
 [![Tests](https://img.shields.io/badge/Tests-Unit%20%2B%206%20Maestro%20E2E-brightgreen?style=flat-square)](#-build--test)
 [![Privacy Policy](https://img.shields.io/badge/Privacy%20Policy-Online-blue?style=flat-square&logo=githubpages&logoColor=white)](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg?style=flat-square)](LICENSE)
 
 [English](README.md) • [繁體中文](README_zh.md) • [Releases](https://github.com/Max97k/voice-keyboard-pc-bridge/releases) • [Privacy Policy](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html) ([Markdown](PRIVACY.md)) • [Design Docs](docs/designs/floating_voice_overlay.md)
 
@@ -70,7 +70,7 @@ Turn your phone (or wired/USB headset) into a dedicated wireless AI dictation re
 
 ## 🤖 Google AI Studio Integration
 
-AKeyboard is an independent open-source app designed to work directly with your **Google AI Studio** account and the **Gemini Live API** (`BidiGenerateContent` WebSocket):
+AKeyboard is an independent app designed to work directly with your **Google AI Studio** account and the **Gemini Live API** (`BidiGenerateContent` WebSocket):
 
 * **Guided API Key Setup & Hardware Encryption**: Built-in link to Google AI Studio, clipboard paste, instant validation, and **Android Keystore (AES-256-GCM)** encrypted storage.
 * **Dynamic Live Model Discovery**: Queries `models.list` (`bidiGenerateContent`) with your key so you can switch models dynamically (defaults to `gemini-3.5-transcribe-live` for low-latency streaming transcription).
@@ -148,4 +148,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/run_maestro_
 
 ## 📄 License
 
-Distributed under the Apache License 2.0. See [LICENSE](LICENSE) for details.
+Copyright (c) 2026 Max97k. All rights reserved. See [LICENSE](LICENSE) for details.

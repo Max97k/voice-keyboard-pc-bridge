@@ -10,7 +10,7 @@
 ## English Version
 
 ### 1. Overview
-**AKeyboard** is an open-source, voice-only Android floating overlay application (with optional Windows Bluetooth remote dictation) designed with privacy as a foundational principle. AKeyboard operates strictly under a **Bring Your Own Key (BYOK)** architecture. **The developer does not operate, host, or maintain any intermediary backend servers, proxy servers, databases, or cloud storage.** All speech-to-text processing occurs via direct, encrypted client-to-cloud connections between your device and Google's Gemini Live API using your personal API key.
+**AKeyboard** is a voice-only Android floating overlay application (with optional Windows Bluetooth remote dictation) designed with privacy as a foundational principle. AKeyboard operates strictly under a **Bring Your Own Key (BYOK)** architecture. **The developer does not operate, host, or maintain any intermediary backend servers, proxy servers, databases, or cloud storage.** All speech-to-text processing occurs via direct, encrypted client-to-cloud connections between your device and Google's Gemini Live API using your personal API key.
 
 ---
 
@@ -83,7 +83,7 @@ AKeyboard is not directed toward children under the age of 13 (or the applicable
 ---
 
 ### 10. Changes to This Privacy Policy
-Any updates to this policy will be posted to our open-source repository and reflected on the hosted GitHub Pages privacy URL. Significant changes will be noted with an updated "Last updated" date at the top of this document.
+Any updates to this policy will be posted to our repository and reflected on the hosted GitHub Pages privacy URL. Significant changes will be noted with an updated "Last updated" date at the top of this document.
 
 ---
 
@@ -100,7 +100,7 @@ If you have questions, feedback, or concerns regarding this Privacy Policy or yo
 ## 繁體中文版
 
 ### 1. 概述
-**AKeyboard** 是一款以保護使用者隱私為核心設計原則的 Android 開源懸浮語音轉文字應用程式（並附帶 Windows 藍牙語音遙控功能）。AKeyboard 嚴格遵循 **BYOK（Bring Your Own Key，自帶金鑰）** 架構。**本軟體開發者未架設、未營運，亦未維護任何中繼伺服器、代理伺服器、資料庫或雲端儲存空間。** 所有的語音轉文字過程，皆由您的行動裝置使用您個人的 API 金鑰，透過加密通道直接與 Google Gemini Live API 進行通訊。
+**AKeyboard** 是一款以保護使用者隱私為核心設計原則的 Android 懸浮語音轉文字應用程式（並附帶 Windows 藍牙語音遙控功能）。AKeyboard 嚴格遵循 **BYOK（Bring Your Own Key，自帶金鑰）** 架構。**本軟體開發者未架設、未營運，亦未維護任何中繼伺服器、代理伺服器、資料庫或雲端儲存空間。** 所有的語音轉文字過程，皆由您的行動裝置使用您個人的 API 金鑰，透過加密通道直接與 Google Gemini Live API 進行通訊。
 
 ---
 
@@ -185,4 +185,4 @@ AKeyboard 僅宣告並請求維持核心功能運作所不可或缺的權限：
 
 ---
 
-*Copyright 2026 Max97k • AKeyboard • Open Source under [Apache License 2.0](LICENSE)*
+*Copyright (c) 2026 Max97k • AKeyboard • [All Rights Reserved](LICENSE)*
