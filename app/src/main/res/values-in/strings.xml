@@ -31,13 +31,13 @@
     <string name="setup_checklist_title">Mulai</string>
     <string name="setup_step_api_key">Dapatkan dan simpan kunci API Google AI Studio Anda</string>
     <string name="setup_step_mic">Izinkan akses mikrofon</string>
-    <string name="section_permissions">1. Pengaturan Sistem</string>
+    <string name="section_permissions">Pengaturan Sistem</string>
     <string name="perm_mic_granted">Izin mikrofon: Diizinkan</string>
     <string name="perm_mic_missing">Izin mikrofon: Diperlukan</string>
     <string name="btn_grant_mic">Berikan Izin Mikrofon</string>
     <string name="btn_open_app_info">Buka Pengaturan Aplikasi</string>
 
-    <string name="section_api_key">2. Kunci API Google AI Studio</string>
+    <string name="section_api_key">Kunci API Google AI Studio</string>
     <string name="api_key_help">Google AI Studio menyediakan tingkat kunci API gratis di wilayah yang memenuhi syarat. Masuk dengan akun Google, buat kunci, salin, lalu kembali ke sini dan ketuk Tempel. Batas bervariasi menurut model dan wilayah; periksa AI Studio untuk batas saat ini.</string>
     <string name="api_key_region_notice">Memerlukan wilayah Google AI Studio yang didukung (penagihan diperlukan di UE/EEA/UK/CH; tidak tersedia di Tiongkok, HK, MO, RU).</string>
     <string name="api_key_region_link">Wilayah yang didukung</string>
@@ -86,6 +86,7 @@
     <string name="remote_status_connected">Terhubung ke %1$s</string>
     <string name="remote_status_error">Kesalahan koneksi: %1$s</string>
     <string name="remote_preview_placeholder">Tahan tombol mikrofon untuk berbicara. Teks akhir dikirim ke kursor PC Anda.</string>
+    <string name="remote_preview_placeholder_tap">Ketuk mikrofon untuk mulai berbicara, lalu ketuk lagi untuk mengirim teks ke kursor PC.</string>
     <string name="remote_pending_label">Menunggu dikirim:</string>
     <string name="remote_recent_label">Baru saja dikirim (3 terakhir):</string>
     <string name="remote_resend">Kirim ulang</string>
@@ -122,7 +123,7 @@
     <string name="remote_btn_pc_bridge_code">Buka skrip Python di GitHub</string>
     <string name="remote_pc_bridge_no_browser">Browser tidak ditemukan. Buka github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py secara manual.</string>
 
-    <string name="section_usage">5. Statistik Penggunaan API</string>
+    <string name="section_usage">Statistik Penggunaan API</string>
     <string name="usage_summary_today">Hari ini</string>
     <string name="usage_summary_30d">30 hari terakhir</string>
     <string name="usage_summary_all_time">Total</string>
@@ -163,11 +164,11 @@
     <string name="update_status_up_to_date">Anda sudah menggunakan versi terbaru.</string>
     <string name="update_status_unavailable">Pembaruan Play Store hanya tersedia untuk pemasangan dari Google Play.</string>
 
-    <string name="section_about_legal">7. Tentang &amp; Hukum</string>
+    <string name="section_about_legal">Tentang &amp; Hukum</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="about_affiliation_disclaimer">Proyek independen. Tidak berafiliasi dengan atau didukung oleh Google LLC maupun Microsoft Corporation.</string>
     <string name="btn_privacy_policy">Kebijakan Privasi</string>
-    <string name="btn_apache_license">Hak Cipta Dilindungi</string>
+    <string name="btn_license">Lisensi</string>
     <string name="btn_open_source_licenses">Lisensi Sumber Terbuka</string>
     <string name="oss_licenses_dialog_title">Lisensi Sumber Terbuka</string>
     <string name="oss_licenses_empty">Tidak ada metadata lisensi pihak ketiga yang dibundel.</string>

@@ -585,7 +585,7 @@ class AKeyboardBridgeTests(unittest.TestCase):
         self.assertIn("invalid channel 0", logs)
         self.assertIn("10047", logs)
 
-    def test_all_tools_python_files_have_spdx_header(self):
+    def test_all_tools_python_files_have_license_header(self):
         tools_dir = Path(__file__).resolve().parent
         py_files = sorted(tools_dir.glob("*.py"))
         self.assertGreater(len(py_files), 0)

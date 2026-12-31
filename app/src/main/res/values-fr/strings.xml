@@ -31,13 +31,13 @@
     <string name="setup_checklist_title">Pour commencer</string>
     <string name="setup_step_api_key">Obtenir et enregistrer votre clé API Google AI Studio</string>
     <string name="setup_step_mic">Autoriser l\'accès au microphone</string>
-    <string name="section_permissions">1. Configuration système</string>
+    <string name="section_permissions">Configuration système</string>
     <string name="perm_mic_granted">Autorisation micro : Accordée</string>
     <string name="perm_mic_missing">Autorisation micro : Requise</string>
     <string name="btn_grant_mic">Accorder l\'autorisation du micro</string>
     <string name="btn_open_app_info">Ouvrir les paramètres de l\'app</string>
 
-    <string name="section_api_key">2. Clé API Google AI Studio</string>
+    <string name="section_api_key">Clé API Google AI Studio</string>
     <string name="api_key_help">Google AI Studio propose une offre gratuite de clé API dans les régions éligibles. Connectez-vous avec un compte Google, créez une clé, copiez-la, revenez ici et appuyez sur Coller. Les limites varient selon le modèle et la région ; consultez AI Studio.</string>
     <string name="api_key_region_notice">Nécessite une région prise en charge (facturation requise en UE/EEE/UK/CH ; non disponible en Chine continentale, HK, MO, RU).</string>
     <string name="api_key_region_link">Régions prises en charge</string>
@@ -86,6 +86,7 @@
     <string name="remote_status_connected">Connecté à %1$s</string>
     <string name="remote_status_error">Erreur de connexion : %1$s</string>
     <string name="remote_preview_placeholder">Maintenez le bouton micro pour parler. Le texte final est envoyé au curseur de votre PC.</string>
+    <string name="remote_preview_placeholder_tap">Appuyez sur le micro pour parler, puis appuyez à nouveau pour envoyer le texte au curseur du PC.</string>
     <string name="remote_pending_label">En attente d\'envoi :</string>
     <string name="remote_recent_label">Récemment envoyés (3 derniers) :</string>
     <string name="remote_resend">Renvoyer</string>
@@ -122,7 +123,7 @@
     <string name="remote_btn_pc_bridge_code">Ouvrir le script Python sur GitHub</string>
     <string name="remote_pc_bridge_no_browser">Aucun navigateur trouvé. Ouvrez github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py manuellement.</string>
 
-    <string name="section_usage">5. Statistiques d\'utilisation de l\'API</string>
+    <string name="section_usage">Statistiques d\'utilisation de l\'API</string>
     <string name="usage_summary_today">Aujourd\'hui</string>
     <string name="usage_summary_30d">30 derniers jours</string>
     <string name="usage_summary_all_time">Total</string>
@@ -163,11 +164,11 @@
     <string name="update_status_up_to_date">Vous disposez déjà de la dernière version.</string>
     <string name="update_status_unavailable">Les mises à jour du Play Store ne sont disponibles que pour les installations depuis Google Play.</string>
 
-    <string name="section_about_legal">7. À propos et mentions légales</string>
+    <string name="section_about_legal">À propos et mentions légales</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="about_affiliation_disclaimer">Projet indépendant. Non affilié à ni approuvé par Google LLC ou Microsoft Corporation.</string>
     <string name="btn_privacy_policy">Confidentialité</string>
-    <string name="btn_apache_license">Tous droits réservés</string>
+    <string name="btn_license">Licence</string>
     <string name="btn_open_source_licenses">Licences open source</string>
     <string name="oss_licenses_dialog_title">Licences open source</string>
     <string name="oss_licenses_empty">Aucune métadonnée de licence tierce trouvée.</string>

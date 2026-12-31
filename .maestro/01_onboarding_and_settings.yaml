@@ -88,6 +88,8 @@ appId: com.max97k.akeyboard
 - assertVisible:
     id: "settings_privacy_policy_btn"
 - assertVisible:
+    id: "settings_license_btn"
+- assertVisible:
     id: "settings_oss_licenses_btn"
 - tapOn:
     id: "settings_oss_licenses_btn"

@@ -13,7 +13,7 @@
 [![Languages](https://img.shields.io/badge/支援語系-10%20國介面語言-blueviolet?style=flat-square)](#-核心功能一覽)
 [![Tests](https://img.shields.io/badge/測試驗證-單元測試%20%2B%206%20Maestro%20E2E-brightgreen?style=flat-square)](#-建置與測試)
 [![Privacy Policy](https://img.shields.io/badge/Privacy%20Policy-線上網頁-blue?style=flat-square&logo=githubpages&logoColor=white)](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html)
-[![授權：All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg?style=flat-square)](LICENSE)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg?style=flat-square)](LICENSE)
 
 [English](README.md) • [繁體中文](README_zh.md) • [版本發行紀錄](https://github.com/Max97k/voice-keyboard-pc-bridge/releases) • [隱私權政策](https://max97k.github.io/voice-keyboard-pc-bridge/privacy.html) ([Markdown](PRIVACY.md)) • [設計文件](docs/designs/floating_voice_overlay.md)
 
@@ -148,4 +148,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/run_maestro_
 
 ## 📄 授權條款
 
-Copyright (c) 2026 Max97k. 保留所有權利 (All Rights Reserved)，詳見 [LICENSE](LICENSE)。
+Copyright 2026 Max97k. All rights reserved.（保留所有權利），詳見 [LICENSE](LICENSE)。

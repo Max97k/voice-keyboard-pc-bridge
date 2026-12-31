@@ -306,16 +306,16 @@ class PublishPlayInternalTests(unittest.TestCase):
         self.assertEqual(edit_cmds[2][:4], ["gh", "release", "upload", "v0.3.0"])
         self.assertIn("--clobber", edit_cmds[2])
 
-    def test_verify_python_spdx_headers(self):
+    def test_verify_python_license_headers(self):
         repo_root = Path(__file__).resolve().parent.parent
-        self.assertGreaterEqual(pub.verify_python_spdx_headers(repo_root), 7)
+        self.assertGreaterEqual(pub.verify_python_license_headers(repo_root), 7)
 
         with tempfile.TemporaryDirectory() as tmp:
             bad_root = Path(tmp)
             (bad_root / "tools").mkdir()
             (bad_root / "tools" / "missing.py").write_text("print('hi')\n", encoding="utf-8")
             with self.assertRaises(pub.PlayPublishError):
-                pub.verify_python_spdx_headers(bad_root)
+                pub.verify_python_license_headers(bad_root)
 
     def test_verify_aab_license_asset(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -346,7 +346,7 @@ class PublishPlayInternalTests(unittest.TestCase):
                     "group": "com.max97k",
                     "name": "akeyboard",
                     "version": "0.7.0",
-                    "licenses": [{"license": {"id": "Apache-2.0"}}],
+                    "licenses": [{"license": {"name": "All Rights Reserved", "url": "https://github.com/Max97k/voice-keyboard-pc-bridge/blob/main/LICENSE"}}],
                 }
             },
             "components": [{"name": "okhttp", "version": "5.3.0"}],

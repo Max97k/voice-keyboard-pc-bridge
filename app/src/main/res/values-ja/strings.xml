@@ -31,13 +31,13 @@
     <string name="setup_checklist_title">はじめに設定しましょう</string>
     <string name="setup_step_api_key">Google AI StudioのAPIキーを取得して保存</string>
     <string name="setup_step_mic">マイクへのアクセスを許可</string>
-    <string name="section_permissions">1. システム設定</string>
+    <string name="section_permissions">システム設定</string>
     <string name="perm_mic_granted">マイク権限：許可済み</string>
     <string name="perm_mic_missing">マイク権限：必要</string>
     <string name="btn_grant_mic">マイク権限を許可</string>
     <string name="btn_open_app_info">アプリ設定を開く</string>
 
-    <string name="section_api_key">2. Google AI Studio APIキー</string>
+    <string name="section_api_key">Google AI Studio APIキー</string>
     <string name="api_key_help">Google AI Studioでは対象地域向けに無料枠のAPIキーが提供されています。Googleアカウントでサインインしてキーを作成・コピーし、ここに戻って「貼り付け」をタップしてください。制限はモデルや地域により異なるため、AI Studioでご確認ください。</string>
     <string name="api_key_region_notice">Google AI Studioの対象地域が必要です（EU/EEA/UK/CHでは課金設定が必要、中国本土・香港・マカオ・ロシア等は非対応）。</string>
     <string name="api_key_region_link">対応地域一覧</string>
@@ -86,6 +86,7 @@
     <string name="remote_status_connected">%1$s に接続済み</string>
     <string name="remote_status_error">接続エラー：%1$s</string>
     <string name="remote_preview_placeholder">マイクボタンを長押しして話してください。確定テキストがPCのカーソル位置へ送信されます。</string>
+    <string name="remote_preview_placeholder_tap">マイクをタップして話し始め、もう一度タップするとPCのカーソル位置に送信されます。</string>
     <string name="remote_pending_label">送信待ち：</string>
     <string name="remote_recent_label">最近の送信（直近3件）：</string>
     <string name="remote_resend">再送信</string>
@@ -122,7 +123,7 @@
     <string name="remote_btn_pc_bridge_code">GitHubでPythonスクリプトを開く</string>
     <string name="remote_pc_bridge_no_browser">ブラウザが見つかりません。手動で github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py を開いてください。</string>
 
-    <string name="section_usage">5. API 使用量統計</string>
+    <string name="section_usage">API 使用量統計</string>
     <string name="usage_summary_today">今日</string>
     <string name="usage_summary_30d">過去 30 日間</string>
     <string name="usage_summary_all_time">累計</string>
@@ -163,11 +164,11 @@
     <string name="update_status_up_to_date">すでに最新バージョンです。</string>
     <string name="update_status_unavailable">PlayストアのアップデートはGoogle Playからのインストール時のみ利用可能です。</string>
 
-    <string name="section_about_legal">7. アプリ情報・法的情報</string>
+    <string name="section_about_legal">アプリ情報・法的情報</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
-    <string name="about_affiliation_disclaimer">独立したオープンソースプロジェクトです。Google LLC または Microsoft Corporation と提携・推奨されたものではありません。</string>
+    <string name="about_affiliation_disclaimer">独立したプロジェクトです。Google LLC または Microsoft Corporation と提携・推奨されたものではありません。</string>
     <string name="btn_privacy_policy">プライバシーポリシー</string>
-    <string name="btn_apache_license">無断複写・転載を禁じます</string>
+    <string name="btn_license">ライセンス</string>
     <string name="btn_open_source_licenses">オープンソースライセンス</string>
     <string name="oss_licenses_dialog_title">オープンソースライセンス</string>
     <string name="oss_licenses_empty">同梱されたサードパーティライセンス情報が見つかりません。</string>

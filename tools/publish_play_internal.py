@@ -31,7 +31,8 @@ ANDROID_PUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 API_BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 UPLOAD_BASE = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
 LICENSEE_ASSET_ENTRY = "base/assets/app/cash/licensee/artifacts.json"
-EXPECTED_SPDX_HEADER = "# All rights reserved."
+EXPECTED_LICENSE_HEADER = "# All rights reserved."
+EXPECTED_SBOM_LICENSE = "All Rights Reserved"
 
 _APP_ID_RE = re.compile(r'applicationId\s*=\s*"([^"]+)"')
 _VERSION_CODE_RE = re.compile(r"(versionCode\s*=\s*)(\d+)")
@@ -102,7 +103,7 @@ def verify_signed_aab(aab_path: Path) -> int:
     return size
 
 
-def verify_python_spdx_headers(repo_root: Path) -> int:
+def verify_python_license_headers(repo_root: Path) -> int:
     tools_dir = repo_root / "tools"
     if not tools_dir.is_dir():
         raise PlayPublishError(f"Tools directory not found: {tools_dir}")
@@ -116,11 +117,11 @@ def verify_python_spdx_headers(repo_root: Path) -> int:
         except OSError as exc:
             raise PlayPublishError(f"Failed to read {path}: {exc}") from exc
         has_copyright = any(line.startswith("# Copyright ") for line in head)
-        has_spdx = any(line.strip() == EXPECTED_SPDX_HEADER for line in head)
-        if not (has_copyright and has_spdx):
+        has_license = any(line.strip() == EXPECTED_LICENSE_HEADER for line in head)
+        if not (has_copyright and has_license):
             missing.append(path.name)
     if missing:
-        raise PlayPublishError(f"Python script(s) missing Copyright/SPDX header: {', '.join(missing)}")
+        raise PlayPublishError(f"Python script(s) missing Copyright/All Rights Reserved header: {', '.join(missing)}")
     return len(py_files)
 
 
@@ -158,7 +159,7 @@ def verify_licensee_artifacts(artifacts_path: Path) -> int:
     return len(entries)
 
 
-def _extract_spdx_ids(license_entries: object) -> set[str]:
+def _extract_license_identifiers(license_entries: object) -> set[str]:
     if not isinstance(license_entries, list):
         return set()
     ids: set[str] = set()
@@ -166,8 +167,11 @@ def _extract_spdx_ids(license_entries: object) -> set[str]:
         if not isinstance(entry, dict):
             continue
         lic = entry.get("license")
-        if isinstance(lic, dict) and isinstance(lic.get("id"), str):
-            ids.add(lic["id"])
+        if isinstance(lic, dict):
+            if isinstance(lic.get("id"), str) and lic["id"].strip():
+                ids.add(lic["id"].strip())
+            if isinstance(lic.get("name"), str) and lic["name"].strip():
+                ids.add(lic["name"].strip())
         expr = entry.get("expression")
         if isinstance(expr, str) and expr.strip():
             ids.add(expr.strip())
@@ -208,9 +212,9 @@ def verify_sbom(sbom_path: Path, expected_version: str) -> dict[str, object]:
             f"SBOM root version {version!r} does not match expected {expected_version!r}: {sbom_path}"
         )
 
-    license_ids = _extract_spdx_ids(component.get("licenses")) | _extract_spdx_ids(metadata.get("licenses"))
-    if "Apache-2.0" not in license_ids:
-        raise PlayPublishError(f"SBOM root metadata missing Apache-2.0 license in {sbom_path}")
+    license_ids = _extract_license_identifiers(component.get("licenses")) | _extract_license_identifiers(metadata.get("licenses"))
+    if EXPECTED_SBOM_LICENSE not in license_ids:
+        raise PlayPublishError(f"SBOM root metadata missing {EXPECTED_SBOM_LICENSE} license in {sbom_path}")
 
     components = doc.get("components")
     dependencies = doc.get("dependencies")
@@ -694,8 +698,8 @@ def main(
             gradle_modified = updated_gradle != original_gradle
 
         if not args.skip_checks and not args.skip_build:
-            py_count = verify_python_spdx_headers(root)
-            print(f"[verify] Python SPDX headers OK ({py_count} scripts)", flush=True)
+            py_count = verify_python_license_headers(root)
+            print(f"[verify] Python license headers OK ({py_count} scripts)", flush=True)
 
         if gradle_tasks:
             print(f"[build] Running {' '.join(gradle_tasks)}...", flush=True)

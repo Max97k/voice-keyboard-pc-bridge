@@ -28,13 +28,13 @@
     <string name="setup_checklist_title">開始使用</string>
     <string name="setup_step_api_key">取得並儲存 Google AI Studio API Key</string>
     <string name="setup_step_mic">允許麥克風權限</string>
-    <string name="section_permissions">1. 系統設定</string>
+    <string name="section_permissions">系統設定</string>
     <string name="perm_mic_granted">麥克風權限：已授權</string>
     <string name="perm_mic_missing">麥克風權限：尚未授權</string>
     <string name="btn_grant_mic">授予麥克風權限</string>
     <string name="btn_open_app_info">開啟應用程式設定</string>
 
-    <string name="section_api_key">2. Google AI Studio API Key</string>
+    <string name="section_api_key">Google AI Studio API Key</string>
     <string name="api_key_help">Google AI Studio 在適用地區提供免費層 API Key。使用 Google 帳號登入、建立並複製 Key，回到此處按「從剪貼簿貼上」。額度依地區與模型而異，請至 AI Studio 查看目前的限制。</string>
     <string name="api_key_region_notice">僅支援 Google AI Studio 可用地區（不支援中港澳俄；歐盟/英國無免費額度需綁定計費）。</string>
     <string name="api_key_region_link">查看支援地區名單</string>
@@ -83,6 +83,7 @@
     <string name="remote_status_connected">已連線至 %1$s</string>
     <string name="remote_status_error">連線錯誤：%1$s</string>
     <string name="remote_preview_placeholder">按住麥克風說話，放開後將自動送出文字到電腦游標處。</string>
+    <string name="remote_preview_placeholder_tap">點一下麥克風開始說話，再點一下將自動送出文字到電腦游標處。</string>
     <string name="remote_pending_label">待重送文字：</string>
     <string name="remote_recent_label">最近送出紀錄（最後 3 筆）：</string>
     <string name="remote_resend">重送</string>
@@ -119,7 +120,7 @@
     <string name="remote_btn_pc_bridge_code">前往 GitHub 複製電腦端 Python 程式碼</string>
     <string name="remote_pc_bridge_no_browser">找不到瀏覽器，請手動開啟 github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py。</string>
 
-    <string name="section_usage">5. API 用量統計</string>
+    <string name="section_usage">API 用量統計</string>
     <string name="usage_summary_today">今日</string>
     <string name="usage_summary_30d">近 30 天</string>
     <string name="usage_summary_all_time">累計</string>
@@ -160,11 +161,11 @@
     <string name="update_status_up_to_date">目前已是最新版本。</string>
     <string name="update_status_unavailable">需透過 Google Play（含內部測試）安裝才支援應用程式內更新。</string>
 
-    <string name="section_about_legal">7. 關於與法律聲明</string>
+    <string name="section_about_legal">關於與法律聲明</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
-    <string name="about_affiliation_disclaimer">獨立開源專案，與 Google LLC 或 Microsoft Corporation 無任何隸屬或背書關係。</string>
+    <string name="about_affiliation_disclaimer">獨立專案，與 Google LLC 或 Microsoft Corporation 無任何隸屬或背書關係。</string>
     <string name="btn_privacy_policy">隱私權政策</string>
-    <string name="btn_apache_license">保留所有權利</string>
+    <string name="btn_license">授權條款</string>
     <string name="btn_open_source_licenses">開放原始碼授權</string>
     <string name="oss_licenses_dialog_title">開放原始碼授權</string>
     <string name="oss_licenses_empty">找不到隨附的第三方開源授權資料。</string>

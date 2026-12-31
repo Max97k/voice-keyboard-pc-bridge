@@ -148,4 +148,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/run_maestro_
 
 ## 📄 License
 
-Copyright (c) 2026 Max97k. All rights reserved. See [LICENSE](LICENSE) for details.
+Copyright 2026 Max97k. All rights reserved. See [LICENSE](LICENSE) for details.

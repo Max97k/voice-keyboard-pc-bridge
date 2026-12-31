@@ -266,7 +266,7 @@ AKeyboard（Application ID `com.max97k.akeyboard`、Kotlin namespace `com.akeybo
 
 ## Detailed Implementation Plan
 
-本節列出轉型為非 IME 懸浮語音 App 的增量實作階段、完整變更檔案清單及驗證計畫。所有新建 `.kt` 檔案開頭皆須包含 `spotless/copyright.kt` 之兩行 Apache-2.0 授權檔頭；`SettingsActivity` 保留 `FLAG_SECURE`；`RemoteDictationActivity` 與 `FloatingVoiceService` 維持 `exported="false"`。
+本節列出轉型為非 IME 懸浮語音 App 的增量實作階段、完整變更檔案清單及驗證計畫。所有新建 `.kt` 檔案開頭皆須包含 `spotless/copyright.kt` 之兩行版權與 All Rights Reserved 授權檔頭；`SettingsActivity` 保留 `FLAG_SECURE`；`RemoteDictationActivity` 與 `FloatingVoiceService` 維持 `exported="false"`。
 
 ### Phasing & Checkpoints
 

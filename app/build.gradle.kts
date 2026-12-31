@@ -157,8 +157,8 @@ tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
     licenseChoice = org.cyclonedx.model.LicenseChoice().apply {
         addLicense(
             org.cyclonedx.model.License().apply {
-                id = "Apache-2.0"
-                url = "https://www.apache.org/licenses/LICENSE-2.0"
+                name = "All Rights Reserved"
+                url = "https://github.com/Max97k/voice-keyboard-pc-bridge/blob/main/LICENSE"
             }
         )
     }

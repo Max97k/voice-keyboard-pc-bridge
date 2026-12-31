@@ -535,7 +535,10 @@ private fun RemoteDictationScreen(viewModel: RemoteDictationViewModel) {
                             )
                         } else if (pendingText.isEmpty() && recentTranscripts.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.remote_preview_placeholder),
+                                text = stringResource(
+                                    if (tapToTalkEnabled) R.string.remote_preview_placeholder_tap
+                                    else R.string.remote_preview_placeholder
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

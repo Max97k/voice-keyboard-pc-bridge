@@ -83,7 +83,7 @@ AKeyboard is not directed toward children under the age of 13 (or the applicable
 ---
 
 ### 10. Changes to This Privacy Policy
-Any updates to this policy will be posted to our repository and reflected on the hosted GitHub Pages privacy URL. Significant changes will be noted with an updated "Last updated" date at the top of this document.
+Any updates to this policy will be posted to our project repository and reflected on the hosted GitHub Pages privacy URL. Significant changes will be noted with an updated "Last updated" date at the top of this document.
 
 ---
 
@@ -173,7 +173,7 @@ AKeyboard 僅宣告並請求維持核心功能運作所不可或缺的權限：
 ---
 
 ### 10. 隱私權政策修訂
-本隱私權政策如有任何修訂，將公布於開源專案儲存庫與託管於 GitHub Pages 之官方隱私權頁面，並更新本文件頂部之「最後更新日期」。
+本隱私權政策如有任何修訂，將公布於專案儲存庫與託管於 GitHub Pages 之官方隱私權頁面，並更新本文件頂部之「最後更新日期」。
 
 ---
 
@@ -185,4 +185,4 @@ AKeyboard 僅宣告並請求維持核心功能運作所不可或缺的權限：
 
 ---
 
-*Copyright (c) 2026 Max97k • AKeyboard • [All Rights Reserved](LICENSE)*
+*Copyright 2026 Max97k • AKeyboard • [All Rights Reserved](LICENSE)*

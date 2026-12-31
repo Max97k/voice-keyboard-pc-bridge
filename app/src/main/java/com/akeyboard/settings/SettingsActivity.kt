@@ -1040,9 +1040,9 @@ private fun AboutLegalSection(
             }
             OutlinedButton(
                 onClick = onOpenLicense,
-                modifier = Modifier.testTag("settings_apache_license_btn")
+                modifier = Modifier.testTag("settings_license_btn")
             ) {
-                Text(stringResource(R.string.btn_apache_license))
+                Text(stringResource(R.string.btn_license))
             }
             OutlinedButton(
                 onClick = onOpenThirdPartyLicenses,

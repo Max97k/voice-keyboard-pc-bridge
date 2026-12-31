@@ -31,13 +31,13 @@
     <string name="setup_checklist_title">시작하기</string>
     <string name="setup_step_api_key">Google AI Studio API 키 발급 및 저장</string>
     <string name="setup_step_mic">마이크 액세스 허용</string>
-    <string name="section_permissions">1. 시스템 설정</string>
+    <string name="section_permissions">시스템 설정</string>
     <string name="perm_mic_granted">마이크 권한: 허용됨</string>
     <string name="perm_mic_missing">마이크 권한: 필요함</string>
     <string name="btn_grant_mic">마이크 권한 허용</string>
     <string name="btn_open_app_info">앱 설정 열기</string>
 
-    <string name="section_api_key">2. Google AI Studio API 키</string>
+    <string name="section_api_key">Google AI Studio API 키</string>
     <string name="api_key_help">Google AI Studio는 지원 지역에서 무료 API 키 등급을 제공합니다. Google 계정으로 로그인해 키를 생성하고 복사한 뒤, 여기로 돌아와 붙여넣기를 탭하세요. 한도는 모델과 지역에 따라 다르므로 AI Studio에서 확인하세요.</string>
     <string name="api_key_region_notice">Google AI Studio 지원 지역 필요 (EU/EEA/UK/CH는 결제 계정 연동 필수, 중국/홍콩/마카오/러시아 등 미지원).</string>
     <string name="api_key_region_link">지원 지역 목록</string>
@@ -86,6 +86,7 @@
     <string name="remote_status_connected">%1$s에 연결됨</string>
     <string name="remote_status_error">연결 오류: %1$s</string>
     <string name="remote_preview_placeholder">마이크 버튼을 길게 눌러 말하세요. 완료된 텍스트가 PC 커서 위치로 전송됩니다.</string>
+    <string name="remote_preview_placeholder_tap">마이크를 탭하여 말하기 시작하고, 다시 탭하면 PC 커서 위치로 전송됩니다.</string>
     <string name="remote_pending_label">전송 대기 중:</string>
     <string name="remote_recent_label">최근 전송 (최근 3개):</string>
     <string name="remote_resend">재전송</string>
@@ -122,7 +123,7 @@
     <string name="remote_btn_pc_bridge_code">GitHub에서 Python 스크립트 열기</string>
     <string name="remote_pc_bridge_no_browser">브라우저를 찾을 수 없습니다. github.com/Max97k/voice-keyboard-pc-bridge/blob/main/tools/akeyboard_bridge.py 를 직접 열어주세요.</string>
 
-    <string name="section_usage">5. API 사용량 통계</string>
+    <string name="section_usage">API 사용량 통계</string>
     <string name="usage_summary_today">오늘</string>
     <string name="usage_summary_30d">최근 30일</string>
     <string name="usage_summary_all_time">전체 누적</string>
@@ -163,11 +164,11 @@
     <string name="update_status_up_to_date">이미 최신 버전을 사용 중입니다.</string>
     <string name="update_status_unavailable">Play 스토어 업데이트는 Google Play에서 설치한 경우에만 사용할 수 있습니다.</string>
 
-    <string name="section_about_legal">7. 정보 및 법적 고지</string>
+    <string name="section_about_legal">정보 및 법적 고지</string>
     <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
-    <string name="about_affiliation_disclaimer">독립적인 오픈소스 프로젝트입니다. Google LLC 또는 Microsoft Corporation과 제휴하거나 보증받지 않았습니다.</string>
+    <string name="about_affiliation_disclaimer">독립적인 프로젝트입니다. Google LLC 또는 Microsoft Corporation과 제휴하거나 보증받지 않았습니다.</string>
     <string name="btn_privacy_policy">개인정보 처리방침</string>
-    <string name="btn_apache_license">모든 권리 보유</string>
+    <string name="btn_license">라이선스</string>
     <string name="btn_open_source_licenses">오픈소스 라이선스</string>
     <string name="oss_licenses_dialog_title">오픈소스 라이선스</string>
     <string name="oss_licenses_empty">포함된 서드파티 라이선스 메타데이터가 없습니다.</string>
